@@ -157,13 +157,35 @@
   function buildSegmentedCardCell(candidate) {
     const wrapper = document.createElement('div');
     wrapper.className = 'card-mono';
-    const { bin, region, assigned, customTail } = candidate.segments;
-    wrapper.appendChild(createSegmentNode(bin, 'c-bin'));
-    wrapper.appendChild(document.createTextNode(' '));
-    wrapper.appendChild(createSegmentNode(region, 'c-region'));
-    wrapper.appendChild(createSegmentNode(assigned, 'c-assigned'));
-    wrapper.appendChild(document.createTextNode(' '));
-    wrapper.appendChild(createSegmentNode(customTail, 'c-tail'));
+    const card = candidate.cardNumber;
+    const assignedEnd = 8 + candidate.segments.assigned.length;
+
+    const getDigitClass = (idx) => {
+      if (idx < 6) return 'c-bin';
+      if (idx < 8) return 'c-region';
+      if (idx < assignedEnd) return 'c-assigned';
+      return 'c-tail';
+    };
+
+    for (let group = 0; group < 4; group++) {
+      if (group > 0) {
+        wrapper.appendChild(document.createTextNode(' '));
+      }
+      const start = group * 4;
+      const end = start + 4;
+      let runStart = start;
+      let runClass = getDigitClass(start);
+
+      for (let i = start + 1; i <= end; i++) {
+        const nextClass = i < end ? getDigitClass(i) : null;
+        if (nextClass !== runClass) {
+          wrapper.appendChild(createSegmentNode(card.slice(runStart, i), runClass));
+          runStart = i;
+          runClass = nextClass;
+        }
+      }
+    }
+
     return wrapper;
   }
 
