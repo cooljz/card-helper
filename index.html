@@ -92,38 +92,11 @@
           </div>
 
           <div class="form-group">
-            <label>自选位数模式</label>
-            <div class="radio-stack" id="tailModeGroup">
-              <label class="radio-card">
-                <input type="radio" name="tailMode" value="tail6" checked />
-                <div class="radio-body">
-                  <strong>自选后 6 位（第 11–16 位，含校验位）</strong>
-                  <span>第 9–10 位系统派发（00–99），通常可匹配 10 个合法卡号</span>
-                </div>
-              </label>
-              <label class="radio-card">
-                <input type="radio" name="tailMode" value="tail5_last" />
-                <div class="radio-body">
-                  <strong>自选后 5 位（第 12–16 位，含校验位）</strong>
-                  <span>第 9–11 位均由系统派发（000–999），通常可匹配 100 个合法卡号</span>
-                </div>
-              </label>
-              <label class="radio-card">
-                <input type="radio" name="tailMode" value="tail5_prefix" />
-                <div class="radio-body">
-                  <strong>自选第 11–15 位（5 位），自动算第 16 位校验位</strong>
-                  <span>枚举第 9–10 位（00–99），为每种组合计算唯一合法的末位校验码</span>
-                </div>
-              </label>
-            </div>
-          </div>
-
-          <div class="form-group">
             <div class="label-row">
-              <label for="tailInput" id="tailInputLabel">自选尾号（6 位数字，支持 ? 通配符）</label>
+              <label for="tailInput" id="tailInputLabel">自选尾号（输入 5 位或 6 位，支持 ? 通配符）</label>
               <div class="quick-examples">
-                <button type="button" class="chip-btn" data-example="520314">示例 520314</button>
-                <button type="button" class="chip-btn" data-example="131420">示例 131420</button>
+                <button type="button" class="chip-btn" data-example="520314">6位 520314</button>
+                <button type="button" class="chip-btn" data-example="52023">5位 52023</button>
                 <button type="button" class="chip-btn" data-example="2233?8">通配 2233?8</button>
               </div>
             </div>
@@ -133,13 +106,13 @@
                 type="text"
                 maxlength="6"
                 value="520314"
-                placeholder="输入 6 位数字或含 ?"
+                placeholder="输入 5 位或 6 位数字（可含 ?）"
                 autocomplete="off"
               />
               <button type="button" class="btn-ghost" id="clearTailBtn">清空</button>
             </div>
             <p class="field-hint" id="tailInputHint">
-              输入 6 位数字（第 11–16 位）。支持用 <code>?</code> 或 <code>*</code> 代替不确定位（最多 2 个通配符）。
+              自动识别位数：输入 <strong>5 位</strong>按第 12–16 位推算（第 9–11 位系统派发）；输入 <strong>6 位</strong>按第 11–16 位推算（第 9–10 位系统派发）。支持 <code>?</code> / <code>*</code> 通配符。
             </p>
             <div id="inputTailStatus" class="inline-alert" hidden></div>
           </div>
@@ -249,7 +222,6 @@
                 <th>#</th>
                 <th>完整 16 位卡号（分段着色）</th>
                 <th>派发位</th>
-                <th>末位校验</th>
                 <th>规则评估</th>
                 <th>操作</th>
               </tr>

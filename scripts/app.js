@@ -18,13 +18,10 @@
 
     regionInput: document.getElementById('regionInput'),
     regionPreset: document.getElementById('regionPreset'),
-    tailModeRadios: document.querySelectorAll('input[name="tailMode"]'),
-    tailInputLabel: document.getElementById('tailInputLabel'),
     tailInput: document.getElementById('tailInput'),
-    tailInputHint: document.getElementById('tailInputHint'),
     clearTailBtn: document.getElementById('clearTailBtn'),
     inputTailStatus: document.getElementById('inputTailStatus'),
-    quickExamples: document.querySelector('.quick-examples'),
+    exampleButtons: document.querySelectorAll('.quick-examples .chip-btn'),
 
     fullCardInput: document.getElementById('fullCardInput'),
     clearFullCardBtn: document.getElementById('clearFullCardBtn'),
@@ -53,47 +50,11 @@
   let lastGenerationResult = null;
   let toastTimer = null;
 
-  const MODE_META = {
-    tail6: {
-      length: 6,
-      label: '自选尾号（6 位，第 11–16 位，支持 ? 通配符）',
-      placeholder: '输入 6 位数字或含 ?',
-      hint: '输入第 11–16 位（末位为 Luhn 校验位）。系统将穷举第 9–10 位（00–99），支持最多 2 个 ?/* 通配符。',
-      examples: [
-        { label: '示例 520314', value: '520314' },
-        { label: '示例 131420', value: '131420' },
-        { label: '通配 2233?8', value: '2233?8' },
-      ],
-    },
-    tail5_last: {
-      length: 5,
-      label: '自选后 5 位（第 12–16 位，含校验位，支持 ? 通配符）',
-      placeholder: '输入 5 位数字或含 ?',
-      hint: '输入第 12–16 位，第 9–11 位由系统派发（000–999）。支持最多 1 个 ?/* 通配符。',
-      examples: [
-        { label: '示例 52023', value: '52023' },
-        { label: '示例 33221', value: '33221' },
-        { label: '通配 520?8', value: '520?8' },
-      ],
-    },
-    tail5_prefix: {
-      length: 5,
-      label: '自选第 11–15 位（5 位，自动算出第 16 位校验位）',
-      placeholder: '输入 5 位数字或含 ?',
-      hint: '输入第 11–15 位，系统将枚举第 9–10 位（00–99）并自动计算唯一成立的第 16 位 Luhn 校验位。',
-      examples: [
-        { label: '示例 52013', value: '52013' },
-        { label: '示例 22338', value: '22338' },
-        { label: '通配 1314?', value: '1314?' },
-      ],
-    },
-  };
-
-  function getSelectedMode() {
-    for (const radio of els.tailModeRadios) {
-      if (radio.checked) return radio.value;
-    }
-    return 'tail6';
+  function detectTailMode(tailValue) {
+    const clean = Rules.sanitizeDigits(tailValue).replace(/\*/g, '?');
+    if (clean.length === 5) return 'tail5_last';
+    if (clean.length === 6) return 'tail6';
+    return null;
   }
 
   function getRuleOptions() {
@@ -127,37 +88,6 @@
     }, 2600);
   }
 
-  function renderQuickExamples(mode) {
-    const meta = MODE_META[mode];
-    els.quickExamples.innerHTML = '';
-    meta.examples.forEach((ex) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'chip-btn';
-      btn.textContent = ex.label;
-      btn.addEventListener('click', () => {
-        els.tailInput.value = ex.value;
-        updateAll();
-      });
-      els.quickExamples.appendChild(btn);
-    });
-  }
-
-  function updateModeMeta() {
-    const mode = getSelectedMode();
-    const meta = MODE_META[mode];
-    els.tailInputLabel.textContent = meta.label;
-    els.tailInput.maxLength = meta.length;
-    els.tailInput.placeholder = meta.placeholder;
-    els.tailInputHint.textContent = meta.hint;
-
-    const current = Rules.sanitizeDigits(els.tailInput.value);
-    if (current.length > meta.length) {
-      els.tailInput.value = current.slice(0, meta.length);
-    }
-    renderQuickExamples(mode);
-  }
-
   function updateCardPreview() {
     if (activeTab === 'validator') {
       const clean = Rules.sanitizeDigits(els.fullCardInput.value);
@@ -168,18 +98,16 @@
       return;
     }
 
-    const mode = getSelectedMode();
     const region = (Rules.sanitizeDigits(els.regionInput.value) + '__').slice(0, 2);
     const tailRaw = Rules.sanitizeDigits(els.tailInput.value).replace(/\*/g, '?');
+    const mode = detectTailMode(tailRaw);
     els.previewRegion.textContent = region;
     els.previewAssigned.textContent = '??';
 
-    if (mode === 'tail6') {
-      els.previewTail.textContent = (tailRaw + '______').slice(0, 6);
-    } else if (mode === 'tail5_last') {
-      els.previewTail.textContent = '?' + (tailRaw + '_____').slice(0, 5);
+    if (mode === 'tail5_last') {
+      els.previewTail.textContent = '?' + tailRaw;
     } else {
-      els.previewTail.textContent = (tailRaw + '_____').slice(0, 5) + '✓';
+      els.previewTail.textContent = (tailRaw + '______').slice(0, 6);
     }
   }
 
@@ -267,12 +195,19 @@
   }
 
   function renderGeneratorResults() {
-    const mode = getSelectedMode();
     const region = els.regionInput.value;
     const tail = els.tailInput.value;
+    const cleanTail = Rules.sanitizeDigits(tail).replace(/\*/g, '?');
+    const mode = detectTailMode(cleanTail);
     const rules = getRuleOptions();
 
-    const res = Rules.generateCandidates({ mode, region, tail, rules });
+    const res = mode
+      ? Rules.generateCandidates({ mode, region, tail: cleanTail, rules })
+      : {
+          ok: false,
+          error: `请输入 5 位或 6 位自选尾号（当前 ${cleanTail.length} 位）`,
+          candidates: [],
+        };
     lastGenerationResult = res;
     renderInputTailAlert(res);
 
@@ -327,10 +262,6 @@
       tdAssigned.className = 'card-mono';
       tdAssigned.textContent = item.segments.assigned;
 
-      const tdCheck = document.createElement('td');
-      tdCheck.className = 'card-mono';
-      tdCheck.textContent = `${item.actualCheckDigit} ✓`;
-
       const tdStatus = document.createElement('td');
       const pill = document.createElement('span');
       pill.className = item.passedRules ? 'pill pill-pass' : 'pill pill-fail';
@@ -352,7 +283,7 @@
       copyBtn.addEventListener('click', () => copyText(item.cardNumber, `卡号 ${item.cardNumber}`));
       tdAction.appendChild(copyBtn);
 
-      tr.append(tdIdx, tdCard, tdAssigned, tdCheck, tdStatus, tdAction);
+      tr.append(tdIdx, tdCard, tdAssigned, tdStatus, tdAction);
       frag.appendChild(tr);
     });
 
@@ -552,9 +483,9 @@
       }
     });
 
-    els.tailModeRadios.forEach((radio) => {
-      radio.addEventListener('change', () => {
-        updateModeMeta();
+    els.exampleButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        els.tailInput.value = btn.dataset.example || '';
         updateAll();
       });
     });
@@ -608,7 +539,6 @@
   }
 
   initRegionPresets();
-  updateModeMeta();
   bindEvents();
   updateAll();
 })();
