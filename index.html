@@ -176,10 +176,10 @@
             </label>
 
             <div class="select-row">
-              <label for="ruleSequentialSelect">顺子号（连续递增/递减）限制：</label>
+              <label for="ruleSequentialSelect">顺子号（连续递增/递减）限制（可选）：</label>
               <select id="ruleSequentialSelect">
-                <option value="3" selected>禁止 3 位及以上顺子（如 123、321）</option>
-                <option value="4">仅禁止 4 位及以上顺子（如 1234、4321）</option>
+                <option value="3">禁止 3 位及以上顺子（如 123、321）</option>
+                <option value="4" selected>仅禁止 4 位及以上顺子（如 1234、4321）</option>
                 <option value="0">不限制顺子</option>
               </select>
             </div>
@@ -187,9 +187,9 @@
             <div class="select-row">
               <label for="ruleScopeSelect">规则检测范围：</label>
               <select id="ruleScopeSelect">
-                <option value="tail-and-assigned" selected>第 9–16 位（含系统派发位与尾号衔接，推荐）</option>
-                <option value="tail-only">仅检测用户自选尾号部分</option>
-                <option value="from-region">第 7–16 位（含地区位边界）</option>
+                <option value="tail-only" selected>仅检测用户自选尾号部分（推荐，与实际选号规则一致）</option>
+                <option value="tail-and-assigned">第 9–16 位（含系统派发位与尾号衔接，严格过滤）</option>
+                <option value="from-region">第 7–16 位（含地区位边界，最严格）</option>
               </select>
             </div>
 
@@ -281,18 +281,18 @@
         <article class="info-card">
           <h3>2. 附加限制与拦截规则</h3>
           <ul>
-            <li><strong>禁止连续 3 个及以上相同数字</strong>：如 <code>000</code>、<code>666</code>、<code>888</code> 等豹子号会被直接拦截（允许成对重复如 <code>2233</code>）。</li>
-            <li><strong>禁止连续顺子号</strong>：如 <code>123456</code>、<code>654321</code> 等连续递增或递减数字组合通常无法提交。</li>
-            <li><strong>注意跨边界连号</strong>：即使尾号本身合规，若系统派发的第 9–10 位与第 11 位凑成连续 3 同号（如派发 <code>55</code> + 尾号 <code>5xxxx</code> = <code>555</code>），也可能无法被号池放出。</li>
+            <li><strong>自选尾号禁止连续 3 个及以上相同数字</strong>：输入第 3 个连续相同数字时系统会直接提示找不到号码（允许成对重复，如 <code>22</code>、<code>33</code>）。</li>
+            <li><strong>规则仅作用于自选尾号</strong>：系统派发位（第 9–11 位）自身或与尾号衔接边界仍可能出现三同号，不影响实际派发。</li>
+            <li><strong>顺子号限制（可选过滤）</strong>：连续递增或递减数字组合（如 <code>123456</code>）可能被系统限制，可在上方按需调整。</li>
           </ul>
         </article>
 
         <article class="info-card">
           <h3>3. 线上预约实操提示</h3>
           <ul>
-            <li><strong>每日次数限制</strong>：中行官方预约页面中“搜索”与“换一换”通常共用约 <strong>5 次/天</strong> 刷新额度，建议先在本工具里算好备选方案再进 App 搜索。</li>
+            <li><strong>候选数量与每日次数</strong>：App 每次搜索展示 <strong>10 个</strong>候选号码，每天共有 <strong>5 次</strong>刷新机会（一天最多可看到 <strong>50 个</strong>号码）。</li>
             <li><strong>先到先得与号池占用</strong>：数学上成立且合规的卡号，若已被他人抢注或属于分行预留号段，系统会提示已被占用。</li>
-            <li><strong>5 位与 6 位策略</strong>：自选后 6 位（含校验位）在固定地区位下最多对应 10 个派发号组合；若追求更高命中率，可尝试自选后 5 位或用 <code>?</code> 留出灵活位。</li>
+            <li><strong>5 位与 6 位策略</strong>：自选后 5 位（含校验位）在固定地区位下最多对应 100 个 Luhn 合法卡号；自选后 6 位最多对应 10 个组合。</li>
           </ul>
         </article>
       </div>

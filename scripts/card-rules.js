@@ -14,8 +14,8 @@
     forbidConsecutiveIdentical: true,
     minIdenticalRun: 3,
     forbidSequential: true,
-    minSequentialRun: 3,
-    ruleScope: 'tail-and-assigned', // 'tail-only' | 'tail-and-assigned' | 'from-region'
+    minSequentialRun: 4,
+    ruleScope: 'tail-only', // 'tail-only' | 'tail-and-assigned' | 'from-region'
     forbidDigit4: false,
   };
 

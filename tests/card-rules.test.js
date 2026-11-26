@@ -63,7 +63,16 @@ test('tail6 mode yields exactly 10 Luhn-valid cards out of 100 system combinatio
   }
 });
 
-test('boundary check catches 3 consecutive identical digits across assigned + tail', () => {
+test('default tail-only ruleScope allows triple digits in system-assigned segment', () => {
+  // System-assigned digits (9-11) contain '555', while custom tail (12-16) '52031' + check is clean
+  const prefix15 = '223300015555203';
+  const card16 = prefix15 + Rules.computeLuhnCheckDigit(prefix15);
+  const tailOnlyRes = Rules.evaluateCard(card16, { customStartIndex: 11 });
+  assert.equal(tailOnlyRes.validLuhn, true);
+  assert.equal(tailOnlyRes.passedRules, true);
+});
+
+test('strict tail-and-assigned scope catches 3 consecutive identical digits across boundary', () => {
   // Tail starts with '5' (520314), so when assigned digits (9-10) = '55', digits 9-11 form '555'.
   const res = Rules.generateCandidates({
     mode: 'tail6',
