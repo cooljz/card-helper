@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>中国银行 2233 万事达借记卡 · 自定义尾号推算与校验器</title>
+  <title>中国银行 2233 万事达借记卡 · 选号策略顾问 & 尾号推算器</title>
   <link rel="stylesheet" href="styles/main.css" />
 </head>
 <body>
@@ -13,11 +13,11 @@
         <div class="badge-row">
           <span class="badge badge-primary">中国银行 × B站 2233 联名卡</span>
           <span class="badge badge-accent">Mastercard BIN: 223300</span>
-          <span class="badge badge-neutral">Luhn (MOD 10) 校验</span>
+          <span class="badge badge-neutral">Luhn (MOD 10) 策略引擎</span>
         </div>
-        <h1>2233 万事达借记卡 · 自定义尾号计算器</h1>
+        <h1>2233 万事达借记卡 · 选号策略顾问</h1>
         <p class="hero-subtitle">
-          根据固定的卡 BIN（<code>223300</code>）、地区位（第 7–8 位）与您的自选尾号（第 11–16 位），穷举系统派发位（第 9–10 位）并结合 Luhn 校验位算法与中行选号拦截规则，实时算出所有合法的完整 16 位卡号。
+          输入喜欢的数字与排列模式，结合您的地区位（第 7–8 位）与系统派发位（第 9–10/11 位）的 Luhn 数学规律，主动为您推荐命中率最高的 5 位 / 6 位自选尾号策略。
         </p>
       </div>
 
@@ -30,8 +30,8 @@
         <div class="card-digits" id="cardPreviewDigits">
           <span class="seg seg-bin" title="第1-6位：固定卡BIN">2233</span>
           <span class="seg seg-bin-region" title="第5-6位固定00 + 第7-8位地区位">00<em id="previewRegion">01</em></span>
-          <span class="seg seg-assigned" id="previewAssigned" title="第9-10位：系统派发位">??</span>
-          <span class="seg seg-tail" id="previewTail" title="第11-16位：自选尾号（第16位为校验位）">520314</span>
+          <span class="seg seg-assigned" id="previewAssigned" title="第9-10位：系统派发位">00</span>
+          <span class="seg seg-tail" id="previewTail" title="第11-16位：自选尾号（第16位为校验位）">001010</span>
         </div>
         <div class="card-legend">
           <span><i class="dot dot-bin"></i>1–6 固定 BIN</span>
@@ -43,33 +43,152 @@
     </header>
 
     <main class="workspace">
-      <!-- 左侧：参数输入与规则配置 -->
-      <section class="panel controls-panel" aria-label="输入与规则设置">
+      <!-- 左侧：功能切换与参数配置 -->
+      <section class="panel controls-panel" aria-label="策略配置与尾号输入">
         <div class="mode-tabs" role="tablist" aria-label="功能模式切换">
           <button
             type="button"
             class="tab-btn active"
-            id="tabGenerator"
+            id="tabAdvisor"
             role="tab"
             aria-selected="true"
-            aria-controls="generatorSection"
+            aria-controls="advisorSection"
           >
-            尾号推算与穷举
+            🎯 选号策略顾问
           </button>
           <button
             type="button"
             class="tab-btn"
-            id="tabValidator"
+            id="tabGenerator"
             role="tab"
             aria-selected="false"
-            aria-controls="validatorSection"
+            aria-controls="generatorSection"
           >
-            16位完整卡号校验
+            🔢 尾号推算与穷举
           </button>
         </div>
 
-        <!-- 模式1：尾号推算 -->
-        <div id="generatorSection" class="tab-panel active" role="tabpanel">
+        <!-- 模式1：选号策略顾问（默认首屏） -->
+        <div id="advisorSection" class="tab-panel active" role="tabpanel">
+          <div class="form-group">
+            <label>⚡ 经典场景预设（1 键体验）</label>
+            <div class="preset-row">
+              <button type="button" class="preset-chip active" data-preset="geek01">💻 0/1 极客复合</button>
+              <button type="button" class="preset-chip" data-preset="lucky67">🍀 6/7 吉利连号</button>
+              <button type="button" class="preset-chip" data-preset="straight">📈 跨界顺子</button>
+              <button type="button" class="preset-chip" data-preset="sub520">💝 520 纪念子串</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="advisorRegionInput">第 7–8 位：地区位（2 位数字）</label>
+            <div class="region-row">
+              <input
+                id="advisorRegionInput"
+                type="text"
+                inputmode="numeric"
+                maxlength="2"
+                value="01"
+                placeholder="如 01"
+                autocomplete="off"
+              />
+              <select id="advisorRegionPreset" aria-label="常见地区号快速参考">
+                <option value="">-- 常见参考地区号 --</option>
+              </select>
+            </div>
+            <p class="field-hint">
+              策略引擎将根据您的地区位实时计算 Luhn 余数与跨界派发概率。
+            </p>
+          </div>
+
+          <div class="form-group">
+            <div class="label-row">
+              <label>1. 你偏爱哪些数字？（可多选，不选则全数字优选）</label>
+              <button type="button" class="chip-btn" id="clearDigitsBtn">清空数字</button>
+            </div>
+            <div class="digit-picker" id="digitPicker" role="group" aria-label="偏好数字选择">
+              <button type="button" class="digit-btn active" data-digit="0">0</button>
+              <button type="button" class="digit-btn active" data-digit="1">1</button>
+              <button type="button" class="digit-btn" data-digit="2">2</button>
+              <button type="button" class="digit-btn" data-digit="3">3</button>
+              <button type="button" class="digit-btn" data-digit="4">4</button>
+              <button type="button" class="digit-btn" data-digit="5">5</button>
+              <button type="button" class="digit-btn" data-digit="6">6</button>
+              <button type="button" class="digit-btn" data-digit="7">7</button>
+              <button type="button" class="digit-btn" data-digit="8">8</button>
+              <button type="button" class="digit-btn" data-digit="9">9</button>
+            </div>
+            <p class="field-hint">
+              只选数字不选模式时，默认追求所选数字在后 8–10 位的最高出现密度。
+            </p>
+          </div>
+
+          <div class="form-group">
+            <label>2. 叠加排列模式（可多选）</label>
+            <div class="pattern-list">
+              <label class="pattern-item">
+                <input type="checkbox" id="patDensity" checked />
+                <span>🎯 偏好数字高密度（选定数字尽量多）</span>
+              </label>
+
+              <div class="pattern-item pattern-with-select">
+                <label class="pattern-check-label">
+                  <input type="checkbox" id="patIdentical" checked />
+                  <span>🔁 跨界连号</span>
+                </label>
+                <select id="patIdenticalLen" aria-label="目标连号长度">
+                  <option value="4" selected>四连及以上 (AAAA)</option>
+                  <option value="3">三连及以上 (AAA)</option>
+                </select>
+              </div>
+
+              <div class="pattern-item pattern-with-select">
+                <label class="pattern-check-label">
+                  <input type="checkbox" id="patMotif" checked />
+                  <span>🔄 组合重复</span>
+                </label>
+                <select id="patMotifType" aria-label="组合重复类型">
+                  <option value="any">任意重复 (ABAB/AABB)</option>
+                  <option value="ABAB" selected>ABAB 交替</option>
+                  <option value="AABB">AABB 成对</option>
+                  <option value="ABCABC">ABCABC 三元</option>
+                </select>
+              </div>
+
+              <label class="pattern-item">
+                <input type="checkbox" id="patSequential" />
+                <span>📈 顺子（优先找跨界成顺子）</span>
+              </label>
+
+              <label class="pattern-item">
+                <input type="checkbox" id="patPalindrome" />
+                <span>🪞 对称回文（如 7667、0110）</span>
+              </label>
+
+              <div class="pattern-item pattern-with-input">
+                <label class="pattern-check-label">
+                  <input type="checkbox" id="patSubstring" />
+                  <span>🔤 必含子串</span>
+                </label>
+                <input
+                  id="patSubstringInput"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="6"
+                  placeholder="如 520"
+                  autocomplete="off"
+                />
+              </div>
+            </div>
+          </div>
+
+          <button type="button" class="btn-primary btn-block" id="runAdvisorBtn">
+            🔍 生成推荐策略
+          </button>
+        </div>
+
+        <!-- 模式2：尾号推算与穷举 -->
+        <div id="generatorSection" class="tab-panel" role="tabpanel" hidden>
           <div class="form-group">
             <label for="regionInput">第 7–8 位：地区位（2 位数字）</label>
             <div class="region-row">
@@ -95,8 +214,8 @@
             <div class="label-row">
               <label for="tailInput" id="tailInputLabel">自选尾号（输入 5 位或 6 位，支持 ? 通配符）</label>
               <div class="quick-examples">
-                <button type="button" class="chip-btn" data-example="520314">6位 520314</button>
-                <button type="button" class="chip-btn" data-example="52023">5位 52023</button>
+                <button type="button" class="chip-btn" data-example="001010">6位 001010</button>
+                <button type="button" class="chip-btn" data-example="00101">5位 00101</button>
                 <button type="button" class="chip-btn" data-example="2233?8">通配 2233?8</button>
               </div>
             </div>
@@ -105,7 +224,7 @@
                 id="tailInput"
                 type="text"
                 maxlength="6"
-                value="520314"
+                value="001010"
                 placeholder="输入 5 位或 6 位数字（可含 ?）"
                 autocomplete="off"
               />
@@ -118,29 +237,8 @@
           </div>
         </div>
 
-        <!-- 模式2：完整卡号校验 -->
-        <div id="validatorSection" class="tab-panel" role="tabpanel" hidden>
-          <div class="form-group">
-            <label for="fullCardInput">输入待校验卡号（16 位数字，支持空格分隔）</label>
-            <div class="input-with-clear">
-              <input
-                id="fullCardInput"
-                type="text"
-                maxlength="24"
-                placeholder="例如 2233 0001 4552 0318"
-                autocomplete="off"
-              />
-              <button type="button" class="btn-ghost" id="clearFullCardBtn">清空</button>
-            </div>
-            <p class="field-hint">
-              将检测长度、<code>223300</code> BIN 前缀、Luhn 末位校验是否成立，以及是否触犯中行连续同号/顺子限制。
-            </p>
-          </div>
-          <div id="validatorOutput" class="validator-result-box"></div>
-        </div>
-
         <!-- 附加选号规则面板 -->
-        <details class="rules-config" open>
+        <details class="rules-config">
           <summary>中行自定义尾号拦截规则设置</summary>
           <div class="rules-grid">
             <label class="checkbox-row">
@@ -173,7 +271,7 @@
 
             <label class="checkbox-row">
               <input type="checkbox" id="showOnlyCompliant" />
-              <span>仅显示完全合规的卡号（取消勾选可查看被规则拦截的原因）</span>
+              <span>仅显示完全合规的卡号（推算表取消勾选可查看拦截原因）</span>
             </label>
           </div>
         </details>
@@ -181,97 +279,140 @@
 
       <!-- 右侧：结果展示 -->
       <section class="panel results-panel" aria-label="计算结果列表">
-        <div class="results-header">
-          <div>
-            <h2>可能成立的完整卡号</h2>
-            <p class="results-subtitle" id="resultsSubtitle">
-              输入地区位和尾号后将实时列出所有通过 Luhn 校验的候选卡号
-            </p>
+        <!-- 策略顾问结果视图 -->
+        <div id="advisorResultsView">
+          <div class="results-header">
+            <div>
+              <h2>推荐自选尾号策略</h2>
+              <p class="results-subtitle" id="advisorSubtitle">
+                正在根据地区位与偏好计算最优组合...
+              </p>
+            </div>
           </div>
-          <div class="results-actions">
-            <button type="button" class="btn-secondary" id="copyCompliantBtn">复制合规卡号</button>
-            <button type="button" class="btn-secondary" id="exportCsvBtn">导出 CSV</button>
+
+          <div class="sub-tabs" role="tablist" aria-label="尾号位数切换">
+            <button
+              type="button"
+              class="sub-tab-btn active"
+              id="subTabTail6"
+              role="tab"
+              aria-selected="true"
+            >
+              🎯 6位精准狙击（总池10个）
+            </button>
+            <button
+              type="button"
+              class="sub-tab-btn"
+              id="subTabTail5"
+              role="tab"
+              aria-selected="false"
+            >
+              🌐 5位广域抗占用（总池100个）
+            </button>
+          </div>
+
+          <div id="advisorStrategyTip" class="strategy-tip"></div>
+          <div id="advisorFeedback" class="toast-inline" hidden></div>
+          <div id="advisorList" class="strategy-list"></div>
+          <div id="advisorEmptyState" class="empty-state" hidden>
+            <p>当前偏好与规则下暂无匹配的推荐尾号，可尝试放宽顺子限制或增加偏好数字。</p>
           </div>
         </div>
 
-        <div class="stats-bar" id="statsBar">
-          <div class="stat-item">
-            <span class="stat-label">穷举总数</span>
-            <strong class="stat-value" id="statEnumerated">0</strong>
+        <!-- 尾号推算与穷举结果视图 -->
+        <div id="generatorResultsView" hidden>
+          <div class="results-header">
+            <div>
+              <h2>可能成立的完整卡号</h2>
+              <p class="results-subtitle" id="resultsSubtitle">
+                输入地区位和尾号后将实时列出所有通过 Luhn 校验的候选卡号
+              </p>
+            </div>
+            <div class="results-actions">
+              <button type="button" class="btn-secondary" id="copyCompliantBtn">复制合规卡号</button>
+              <button type="button" class="btn-secondary" id="exportCsvBtn">导出 CSV</button>
+            </div>
           </div>
-          <div class="stat-item">
-            <span class="stat-label">Luhn 成立</span>
-            <strong class="stat-value" id="statLuhn">0</strong>
-          </div>
-          <div class="stat-item stat-success">
-            <span class="stat-label">符合规则可用</span>
-            <strong class="stat-value" id="statCompliant">0</strong>
-          </div>
-          <div class="stat-item stat-warn">
-            <span class="stat-label">规则拦截</span>
-            <strong class="stat-value" id="statFiltered">0</strong>
-          </div>
-        </div>
 
-        <div id="resultsFeedback" class="toast-inline" hidden></div>
+          <div class="stats-bar" id="statsBar">
+            <div class="stat-item">
+              <span class="stat-label">穷举总数</span>
+              <strong class="stat-value" id="statEnumerated">0</strong>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Luhn 成立</span>
+              <strong class="stat-value" id="statLuhn">0</strong>
+            </div>
+            <div class="stat-item stat-success">
+              <span class="stat-label">符合规则可用</span>
+              <strong class="stat-value" id="statCompliant">0</strong>
+            </div>
+            <div class="stat-item stat-warn">
+              <span class="stat-label">规则拦截</span>
+              <strong class="stat-value" id="statFiltered">0</strong>
+            </div>
+          </div>
 
-        <div class="table-wrap" id="resultsTableWrap">
-          <table class="results-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>完整 16 位卡号（分段着色）</th>
-                <th>派发位</th>
-                <th>规则评估</th>
-                <th>操作</th>
-              </tr>
-            </thead>
-            <tbody id="resultsTbody"></tbody>
-          </table>
-        </div>
+          <div id="resultsFeedback" class="toast-inline" hidden></div>
 
-        <div id="emptyState" class="empty-state" hidden>
-          <p>暂无符合当前条件的卡号结果。</p>
+          <div class="table-wrap" id="resultsTableWrap">
+            <table class="results-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>完整 16 位卡号（分段着色）</th>
+                  <th>派发位</th>
+                  <th>规则评估</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="resultsTbody"></tbody>
+            </table>
+          </div>
+
+          <div id="emptyState" class="empty-state" hidden>
+            <p>暂无符合当前条件的卡号结果。</p>
+          </div>
         </div>
       </section>
     </main>
 
     <!-- 规则百科说明 -->
     <section class="panel knowledge-panel" aria-label="2233卡选号规则说明">
-      <h2>中国银行 2233 万事达借记卡 · 自定义选号规则参考</h2>
+      <h2>中国银行 2233 万事达借记卡 · 选号策略与规则参考</h2>
       <div class="knowledge-grid">
         <article class="info-card">
-          <h3>1. 卡号结构（共 16 位）</h3>
+          <h3>1. 卡号结构与跨界套利</h3>
           <ul>
             <li><strong>第 1–6 位（223300）</strong>：固定万事达联名卡 BIN，不可修改。</li>
-            <li><strong>第 7–8 位（地区位）</strong>：由预约网点/省市分行决定，决定号段归属。</li>
-            <li><strong>第 9–10 位（系统派发）</strong>：由后台在 <code>00–99</code> 中随机或按号池派发，用户无法直接自选。</li>
-            <li><strong>第 11–16 位（自选尾号）</strong>：用户可自定义后 5–6 位，其中<strong>第 16 位必须是符合 Luhn 算法的校验位</strong>。</li>
+            <li><strong>第 7–8 位（地区位）</strong>：由预约网点/省市分行决定，共同参与 Luhn 余数运算。</li>
+            <li><strong>第 9–10/11 位（系统派发）</strong>：由后台派发且<strong>不受自选 3 连拦截限制</strong>，可与尾号首位衔接出三连/四连/四顺。</li>
+            <li><strong>自选尾号（5–6 位）</strong>：第 16 位为 Luhn 校验位，选 6 位对应 10 个合法号，选 5 位对应 100 个。</li>
           </ul>
         </article>
 
         <article class="info-card">
-          <h3>2. 附加限制与拦截规则</h3>
+          <h3>2. 自选段拦截规则</h3>
           <ul>
-            <li><strong>自选尾号禁止连续 3 个及以上相同数字</strong>：输入第 3 个连续相同数字时系统会直接提示找不到号码（允许成对重复，如 <code>22</code>、<code>33</code>）。</li>
-            <li><strong>规则仅作用于自选尾号</strong>：系统派发位（第 9–11 位）自身或与尾号衔接边界仍可能出现三同号，不影响实际派发。</li>
-            <li><strong>顺子号限制（可选过滤）</strong>：连续递增或递减数字组合（如 <code>123456</code>）可能被系统限制，可在上方按需调整。</li>
+            <li><strong>禁止连续 3 个及以上相同数字</strong>：仅作用于自选输入段（允许 <code>00</code>、<code>66</code>、<code>77</code> 成对出现）。</li>
+            <li><strong>顺子号限制</strong>：部分地区或批次可能限制 3 位或 4 位顺子，可在左侧规则设置中调整。</li>
+            <li><strong>为什么依赖地区位</strong>：不同地区位下 Luhn 合法的派发位集合不同，直接决定能否跨界凑出 <code>7777</code> 或 <code>0000</code>。</li>
           </ul>
         </article>
 
         <article class="info-card">
-          <h3>3. 线上预约实操提示</h3>
+          <h3>3. 配合 App「换一组」实战</h3>
           <ul>
-            <li><strong>候选数量与每日次数</strong>：App 每次搜索展示 <strong>10 个</strong>候选号码，每天共有 <strong>5 次</strong>刷新机会（一天最多可看到 <strong>50 个</strong>号码）。</li>
-            <li><strong>先到先得与号池占用</strong>：数学上成立且合规的卡号，若已被他人抢注或属于分行预留号段，系统会提示已被占用。</li>
-            <li><strong>5 位与 6 位策略</strong>：自选后 5 位（含校验位）在固定地区位下最多对应 100 个 Luhn 合法卡号；自选后 6 位最多对应 10 个组合。</li>
+            <li><strong>每日 5 次 × 10 个号</strong>：App 每次展示 10 个候选号，每天最多看 50 个。</li>
+            <li><strong>6 位精准狙击</strong>：全部合法组合只有 10 个，第一屏即看完，<strong>切勿对同一 6 位尾号反复点「换一组」</strong>，应把 5 次机会分配给 5 个不同 Top 尾号。</li>
+            <li><strong>5 位广域抗占用</strong>：共 100 个合法号，热门地区号被抢严重时可用「换一组」在同一尾号上抽样。</li>
           </ul>
         </article>
       </div>
     </section>
 
     <footer class="site-footer">
-      <p>纯本地前端计算 · 所有卡号推导与 Luhn 校验均在浏览器本地完成，不会上传任何输入数据。</p>
+      <p>纯本地前端计算 · 所有卡号推导、Luhn 校验与策略评分均在浏览器本地完成，不会上传任何输入数据。</p>
     </footer>
   </div>
 

@@ -7,25 +7,51 @@
   }
 
   const els = {
+    tabAdvisor: document.getElementById('tabAdvisor'),
     tabGenerator: document.getElementById('tabGenerator'),
-    tabValidator: document.getElementById('tabValidator'),
+    advisorSection: document.getElementById('advisorSection'),
     generatorSection: document.getElementById('generatorSection'),
-    validatorSection: document.getElementById('validatorSection'),
+    advisorResultsView: document.getElementById('advisorResultsView'),
+    generatorResultsView: document.getElementById('generatorResultsView'),
 
     previewRegion: document.getElementById('previewRegion'),
     previewAssigned: document.getElementById('previewAssigned'),
     previewTail: document.getElementById('previewTail'),
 
+    // Advisor controls
+    presetButtons: document.querySelectorAll('.preset-chip'),
+    advisorRegionInput: document.getElementById('advisorRegionInput'),
+    advisorRegionPreset: document.getElementById('advisorRegionPreset'),
+    digitPicker: document.getElementById('digitPicker'),
+    digitButtons: document.querySelectorAll('#digitPicker .digit-btn'),
+    clearDigitsBtn: document.getElementById('clearDigitsBtn'),
+    patDensity: document.getElementById('patDensity'),
+    patIdentical: document.getElementById('patIdentical'),
+    patIdenticalLen: document.getElementById('patIdenticalLen'),
+    patMotif: document.getElementById('patMotif'),
+    patMotifType: document.getElementById('patMotifType'),
+    patSequential: document.getElementById('patSequential'),
+    patPalindrome: document.getElementById('patPalindrome'),
+    patSubstring: document.getElementById('patSubstring'),
+    patSubstringInput: document.getElementById('patSubstringInput'),
+    runAdvisorBtn: document.getElementById('runAdvisorBtn'),
+
+    // Advisor results
+    advisorSubtitle: document.getElementById('advisorSubtitle'),
+    subTabTail6: document.getElementById('subTabTail6'),
+    subTabTail5: document.getElementById('subTabTail5'),
+    advisorStrategyTip: document.getElementById('advisorStrategyTip'),
+    advisorFeedback: document.getElementById('advisorFeedback'),
+    advisorList: document.getElementById('advisorList'),
+    advisorEmptyState: document.getElementById('advisorEmptyState'),
+
+    // Generator controls & results
     regionInput: document.getElementById('regionInput'),
     regionPreset: document.getElementById('regionPreset'),
     tailInput: document.getElementById('tailInput'),
     clearTailBtn: document.getElementById('clearTailBtn'),
     inputTailStatus: document.getElementById('inputTailStatus'),
     exampleButtons: document.querySelectorAll('.quick-examples .chip-btn'),
-
-    fullCardInput: document.getElementById('fullCardInput'),
-    clearFullCardBtn: document.getElementById('clearFullCardBtn'),
-    validatorOutput: document.getElementById('validatorOutput'),
 
     ruleIdentical: document.getElementById('ruleIdentical'),
     ruleSequentialSelect: document.getElementById('ruleSequentialSelect'),
@@ -46,9 +72,66 @@
     exportCsvBtn: document.getElementById('exportCsvBtn'),
   };
 
-  let activeTab = 'generator';
+  let activeTab = 'advisor';
+  let activeSubTab = 'tail6';
+  let lastStrategyResult = null;
   let lastGenerationResult = null;
   let toastTimer = null;
+
+  const PRESETS = {
+    geek01: {
+      digits: ['0', '1'],
+      density: true,
+      identical: true,
+      identicalLen: '4',
+      motif: true,
+      motifType: 'ABAB',
+      sequential: false,
+      palindrome: false,
+      substring: false,
+      substringVal: '',
+      seqRule: '4',
+    },
+    lucky67: {
+      digits: ['6', '7'],
+      density: true,
+      identical: true,
+      identicalLen: '4',
+      motif: false,
+      motifType: 'any',
+      sequential: false,
+      palindrome: false,
+      substring: false,
+      substringVal: '',
+      seqRule: '4',
+    },
+    straight: {
+      digits: [],
+      density: false,
+      identical: false,
+      identicalLen: '4',
+      motif: false,
+      motifType: 'any',
+      sequential: true,
+      palindrome: false,
+      substring: false,
+      substringVal: '',
+      seqRule: '3',
+    },
+    sub520: {
+      digits: ['7'],
+      density: true,
+      identical: true,
+      identicalLen: '4',
+      motif: false,
+      motifType: 'any',
+      sequential: false,
+      palindrome: false,
+      substring: true,
+      substringVal: '520',
+      seqRule: '4',
+    },
+  };
 
   function detectTailMode(tailValue) {
     const clean = Rules.sanitizeDigits(tailValue).replace(/\*/g, '?');
@@ -70,31 +153,83 @@
   }
 
   function initRegionPresets() {
-    Rules.REGION_PRESETS.forEach((item) => {
-      const opt = document.createElement('option');
-      opt.value = item.code;
-      opt.textContent = item.label;
-      els.regionPreset.appendChild(opt);
+    [els.advisorRegionPreset, els.regionPreset].forEach((selectEl) => {
+      Rules.REGION_PRESETS.forEach((item) => {
+        const opt = document.createElement('option');
+        opt.value = item.code;
+        opt.textContent = item.label;
+        selectEl.appendChild(opt);
+      });
     });
+    els.advisorRegionPreset.value = els.advisorRegionInput.value;
     els.regionPreset.value = els.regionInput.value;
   }
 
-  function showToast(message) {
-    els.resultsFeedback.textContent = message;
-    els.resultsFeedback.hidden = false;
+  function syncRegion(val) {
+    const clean = Rules.sanitizeDigits(val).slice(0, 2);
+    els.advisorRegionInput.value = clean;
+    els.regionInput.value = clean;
+    const matched = Rules.REGION_PRESETS.some((p) => p.code === clean);
+    els.advisorRegionPreset.value = matched ? clean : '';
+    els.regionPreset.value = matched ? clean : '';
+  }
+
+  function showToast(message, target = 'auto') {
+    const el =
+      target === 'advisor' || (target === 'auto' && activeTab === 'advisor')
+        ? els.advisorFeedback
+        : els.resultsFeedback;
+    el.textContent = message;
+    el.hidden = false;
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
-      els.resultsFeedback.hidden = true;
+      el.hidden = true;
     }, 2600);
   }
 
+  function copyText(text, label) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(
+        () => showToast(`已复制${label}`),
+        () => fallbackCopy(text, label)
+      );
+    } else {
+      fallbackCopy(text, label);
+    }
+  }
+
+  function fallbackCopy(text, label) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      showToast(`已复制${label}`);
+    } catch (_err) {
+      showToast('复制失败，请手动复制');
+    }
+    document.body.removeChild(ta);
+  }
+
   function updateCardPreview() {
-    if (activeTab === 'validator') {
-      const clean = Rules.sanitizeDigits(els.fullCardInput.value);
-      const padded = (clean + '________________').slice(0, 16);
-      els.previewRegion.textContent = padded.slice(6, 8);
-      els.previewAssigned.textContent = padded.slice(8, 10);
-      els.previewTail.textContent = padded.slice(10, 16);
+    if (activeTab === 'advisor') {
+      const region = (Rules.sanitizeDigits(els.advisorRegionInput.value) + '__').slice(0, 2);
+      els.previewRegion.textContent = region;
+
+      const list =
+        lastStrategyResult && lastStrategyResult.ok ? lastStrategyResult[activeSubTab] : [];
+      if (list && list.length > 0) {
+        const best = list[0].bestCard;
+        els.previewAssigned.textContent = best.assigned;
+        els.previewTail.textContent =
+          activeSubTab === 'tail5' ? best.customTail : best.customTail;
+      } else {
+        els.previewAssigned.textContent = '??';
+        els.previewTail.textContent = activeSubTab === 'tail5' ? '_____' : '______';
+      }
       return;
     }
 
@@ -110,6 +245,261 @@
       els.previewTail.textContent = (tailRaw + '______').slice(0, 6);
     }
   }
+
+  function createSegmentNode(text, className) {
+    const span = document.createElement('span');
+    span.className = className;
+    span.textContent = text;
+    return span;
+  }
+
+  function buildSegmentedCardCell(cardNumber, assignedLength) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'card-mono';
+    const assignedEnd = 8 + assignedLength;
+
+    const getDigitClass = (idx) => {
+      if (idx < 6) return 'c-bin';
+      if (idx < 8) return 'c-region';
+      if (idx < assignedEnd) return 'c-assigned';
+      return 'c-tail';
+    };
+
+    for (let group = 0; group < 4; group++) {
+      if (group > 0) {
+        wrapper.appendChild(document.createTextNode(' '));
+      }
+      const start = group * 4;
+      const end = start + 4;
+      let runStart = start;
+      let runClass = getDigitClass(start);
+
+      for (let i = start + 1; i <= end; i++) {
+        const nextClass = i < end ? getDigitClass(i) : null;
+        if (nextClass !== runClass) {
+          wrapper.appendChild(createSegmentNode(cardNumber.slice(runStart, i), runClass));
+          runStart = i;
+          runClass = nextClass;
+        }
+      }
+    }
+
+    return wrapper;
+  }
+
+  // ========================
+  // Strategy Advisor Logic
+  // ========================
+
+  function getSelectedDigits() {
+    const digits = [];
+    els.digitButtons.forEach((btn) => {
+      if (btn.classList.contains('active')) {
+        digits.push(btn.dataset.digit);
+      }
+    });
+    return digits;
+  }
+
+  function clearPresetHighlight() {
+    els.presetButtons.forEach((btn) => btn.classList.remove('active'));
+  }
+
+  function applyPreset(presetKey) {
+    const p = PRESETS[presetKey];
+    if (!p) return;
+
+    els.presetButtons.forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.preset === presetKey);
+    });
+
+    const digitSet = new Set(p.digits);
+    els.digitButtons.forEach((btn) => {
+      btn.classList.toggle('active', digitSet.has(btn.dataset.digit));
+    });
+
+    els.patDensity.checked = p.density;
+    els.patIdentical.checked = p.identical;
+    els.patIdenticalLen.value = p.identicalLen;
+    els.patMotif.checked = p.motif;
+    els.patMotifType.value = p.motifType;
+    els.patSequential.checked = p.sequential;
+    els.patPalindrome.checked = p.palindrome;
+    els.patSubstring.checked = p.substring;
+    els.patSubstringInput.value = p.substringVal;
+    els.ruleSequentialSelect.value = p.seqRule;
+
+    runAdvisor();
+  }
+
+  function buildStrategyTip() {
+    if (activeSubTab === 'tail6') {
+      els.advisorStrategyTip.className = 'strategy-tip tip-sniper';
+      els.advisorStrategyTip.innerHTML =
+        '<strong>🎯 6位精准狙击实战提示：</strong>每个 6 位尾号全部合法组合只有 <strong>10 个</strong>，App 第一屏即展示全空间。<strong>请勿对同一个 6 位尾号反复点「换一组」</strong>，建议把每日 5 次机会分配给下方 Top 5 个不同尾号。';
+    } else {
+      els.advisorStrategyTip.className = 'strategy-tip tip-wide';
+      els.advisorStrategyTip.innerHTML =
+        '<strong>🌐 5位广域抗占用实战提示：</strong>每个 5 位尾号对应 <strong>100 个</strong>合法卡号，热门地区极品被抢时可用作兜底。可在同一尾号下连续点击「换一组」做不重复抽样（每日 5 次最多看 50 个）。';
+    }
+  }
+
+  function formatPoolSummary(item) {
+    const s = item.stats;
+    const parts = [];
+    const pentaCount = s.pentaCount || 0;
+    const quadOnlyCount = Math.max(0, (s.quadCount || 0) - pentaCount);
+    if (pentaCount > 0) parts.push(`${pentaCount} 个五连`);
+    if (quadOnlyCount > 0) parts.push(`${quadOnlyCount} 个四连`);
+    if (s.tripleCount > 0) parts.push(`${s.tripleCount} 个三连`);
+    if (s.motifHitCount > 0) parts.push(`${s.motifHitCount}/${item.totalPool} 含重复模式`);
+    if (s.seqHitCount > 0) parts.push(`${s.seqHitCount}/${item.totalPool} 含顺子`);
+    if (s.substrHitCount > 0) parts.push(`${s.substrHitCount}/${item.totalPool} 含指定子串`);
+    if (s.maxDensity8 > 0) parts.push(`最高偏好密度 ${s.maxDensity8}/8`);
+    return parts.join(' · ') || `${item.compliantCount}/${item.totalPool} 合规可用`;
+  }
+
+  function renderAdvisorResults() {
+    buildStrategyTip();
+    const res = lastStrategyResult;
+    els.advisorList.innerHTML = '';
+
+    if (!res || !res.ok) {
+      els.advisorSubtitle.textContent = res ? res.error : '请输入有效的 2 位地区号';
+      els.advisorEmptyState.hidden = false;
+      updateCardPreview();
+      return;
+    }
+
+    const list = res[activeSubTab] || [];
+    const poolLabel = activeSubTab === 'tail6' ? '6位精准（10个/组）' : '5位广域（100个/组）';
+    els.advisorSubtitle.textContent = `地区位 ${res.region} · ${poolLabel} · 已按多维命中率排序，为您精选 Top ${list.length}`;
+
+    if (list.length === 0) {
+      els.advisorEmptyState.hidden = false;
+      updateCardPreview();
+      return;
+    }
+
+    els.advisorEmptyState.hidden = true;
+    const frag = document.createDocumentFragment();
+
+    list.forEach((item, index) => {
+      const card = document.createElement('article');
+      card.className = 'strategy-card' + (index === 0 ? ' is-top' : '');
+
+      const head = document.createElement('div');
+      head.className = 'strategy-card-head';
+
+      const leftHead = document.createElement('div');
+      leftHead.className = 'strategy-rank-tail';
+      const rankBadge = document.createElement('span');
+      rankBadge.className = 'rank-badge';
+      rankBadge.textContent = `#${index + 1}`;
+
+      const tailCode = document.createElement('span');
+      tailCode.className = 'strategy-tail-code';
+      tailCode.textContent = item.tail;
+
+      leftHead.append(rankBadge, tailCode);
+
+      const scoreBadge = document.createElement('span');
+      scoreBadge.className = 'score-badge';
+      scoreBadge.textContent = `综合分 ${item.score}`;
+
+      head.append(leftHead, scoreBadge);
+
+      // Best card showcase
+      const showcase = document.createElement('div');
+      showcase.className = 'strategy-showcase';
+
+      const showcaseLabel = document.createElement('span');
+      showcaseLabel.className = 'showcase-label';
+      showcaseLabel.textContent = `★ 派发 ${item.bestCard.assigned} →`;
+
+      const cardSeg = buildSegmentedCardCell(
+        item.bestCard.cardNumber,
+        item.bestCard.assigned.length
+      );
+
+      showcase.append(showcaseLabel, cardSeg);
+
+      // Highlight tags
+      const tagsRow = document.createElement('div');
+      tagsRow.className = 'highlight-tags';
+      item.highlights.forEach((tagText) => {
+        const tag = document.createElement('span');
+        tag.className = 'highlight-tag';
+        tag.textContent = tagText;
+        tagsRow.appendChild(tag);
+      });
+
+      // Pool summary
+      const summary = document.createElement('div');
+      summary.className = 'strategy-summary';
+      summary.textContent = `号池表现：${formatPoolSummary(item)}`;
+
+      // Actions
+      const actions = document.createElement('div');
+      actions.className = 'strategy-actions';
+
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'btn-secondary';
+      copyBtn.textContent = '复制尾号';
+      copyBtn.addEventListener('click', () => copyText(item.tail, `尾号 ${item.tail}`));
+
+      const inspectBtn = document.createElement('button');
+      inspectBtn.type = 'button';
+      inspectBtn.className = 'btn-primary-soft';
+      inspectBtn.textContent = `在尾号推算中查看全部 ${item.totalPool} 个 →`;
+      inspectBtn.addEventListener('click', () => {
+        els.tailInput.value = item.tail;
+        syncRegion(res.region);
+        switchTab('generator');
+      });
+
+      actions.append(copyBtn, inspectBtn);
+
+      card.append(head, showcase, tagsRow, summary, actions);
+      frag.appendChild(card);
+    });
+
+    els.advisorList.appendChild(frag);
+    updateCardPreview();
+  }
+
+  function runAdvisor() {
+    const region = els.advisorRegionInput.value;
+    const preferredDigits = getSelectedDigits();
+    const requiredSubstring = Rules.sanitizeDigits(els.patSubstringInput.value);
+    const rules = getRuleOptions();
+
+    lastStrategyResult = Rules.recommendStrategies({
+      region,
+      preferredDigits,
+      excludedDigits: rules.forbidDigit4 ? ['4'] : [],
+      requiredSubstring,
+      patterns: {
+        density: els.patDensity.checked,
+        identical: els.patIdentical.checked,
+        identicalLen: Number(els.patIdenticalLen.value),
+        motif: els.patMotif.checked,
+        motifType: els.patMotifType.value,
+        sequential: els.patSequential.checked,
+        palindrome: els.patPalindrome.checked,
+        substring: els.patSubstring.checked && requiredSubstring.length > 0,
+      },
+      rules,
+      limit: 12,
+    });
+
+    renderAdvisorResults();
+  }
+
+  // ========================
+  // Generator Tab Logic
+  // ========================
 
   function renderInputTailAlert(res) {
     const el = els.inputTailStatus;
@@ -145,75 +535,6 @@
     el.className = 'inline-alert is-ok';
     el.textContent = `自选尾号合规，以下 ${res.compliantCount} 个完整卡号均已通过 Luhn 校验与附加规则检测。`;
     el.hidden = false;
-  }
-
-  function createSegmentNode(text, className) {
-    const span = document.createElement('span');
-    span.className = className;
-    span.textContent = text;
-    return span;
-  }
-
-  function buildSegmentedCardCell(candidate) {
-    const wrapper = document.createElement('div');
-    wrapper.className = 'card-mono';
-    const card = candidate.cardNumber;
-    const assignedEnd = 8 + candidate.segments.assigned.length;
-
-    const getDigitClass = (idx) => {
-      if (idx < 6) return 'c-bin';
-      if (idx < 8) return 'c-region';
-      if (idx < assignedEnd) return 'c-assigned';
-      return 'c-tail';
-    };
-
-    for (let group = 0; group < 4; group++) {
-      if (group > 0) {
-        wrapper.appendChild(document.createTextNode(' '));
-      }
-      const start = group * 4;
-      const end = start + 4;
-      let runStart = start;
-      let runClass = getDigitClass(start);
-
-      for (let i = start + 1; i <= end; i++) {
-        const nextClass = i < end ? getDigitClass(i) : null;
-        if (nextClass !== runClass) {
-          wrapper.appendChild(createSegmentNode(card.slice(runStart, i), runClass));
-          runStart = i;
-          runClass = nextClass;
-        }
-      }
-    }
-
-    return wrapper;
-  }
-
-  function copyText(text, label) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(
-        () => showToast(`已复制${label}`),
-        () => fallbackCopy(text, label)
-      );
-    } else {
-      fallbackCopy(text, label);
-    }
-  }
-
-  function fallbackCopy(text, label) {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    try {
-      document.execCommand('copy');
-      showToast(`已复制${label}`);
-    } catch (_err) {
-      showToast('复制失败，请手动复制');
-    }
-    document.body.removeChild(ta);
   }
 
   function renderGeneratorResults() {
@@ -278,7 +599,7 @@
       tdIdx.textContent = String(index + 1);
 
       const tdCard = document.createElement('td');
-      tdCard.appendChild(buildSegmentedCardCell(item));
+      tdCard.appendChild(buildSegmentedCardCell(item.cardNumber, item.segments.assigned.length));
 
       const tdAssigned = document.createElement('td');
       tdAssigned.className = 'card-mono';
@@ -312,134 +633,9 @@
     els.resultsTbody.appendChild(frag);
   }
 
-  function createValCard(kind, title, lines) {
-    const box = document.createElement('div');
-    box.className = `val-card ${kind}`;
-    const h4 = document.createElement('h4');
-    h4.textContent = title;
-    box.appendChild(h4);
-
-    if (lines.length === 1) {
-      const p = document.createElement('div');
-      p.textContent = lines[0];
-      box.appendChild(p);
-    } else if (lines.length > 1) {
-      const ul = document.createElement('ul');
-      lines.forEach((line) => {
-        const li = document.createElement('li');
-        li.textContent = line;
-        ul.appendChild(li);
-      });
-      box.appendChild(ul);
-    }
-    return box;
-  }
-
-  function renderValidatorOutput() {
-    const raw = els.fullCardInput.value;
-    const clean = Rules.sanitizeDigits(raw);
-    const out = els.validatorOutput;
-    out.innerHTML = '';
-
-    if (!clean) {
-      out.appendChild(
-        createValCard('', '等待输入', ['请输入 16 位完整卡号，系统将即时校验 Luhn 校验位与中行规则。'])
-      );
-      return;
-    }
-
-    const evalRes = Rules.evaluateCard(clean, {
-      customStartIndex: 10,
-      rules: getRuleOptions(),
-    });
-
-    if (!evalRes.validFormat) {
-      out.appendChild(
-        createValCard('bad', '格式未完成或错误', [
-          `卡号需为 16 位纯数字（当前已输入 ${clean.length} 位）。`,
-        ])
-      );
-      return;
-    }
-
-    // Card 1: BIN & Structure
-    out.appendChild(
-      createValCard(
-        evalRes.validBin ? 'ok' : 'bad',
-        evalRes.validBin ? 'BIN 前缀匹配：223300（中行 2233 万事达借记卡）' : 'BIN 前缀不是 223300',
-        [
-          `地区位（第 7–8 位）：${evalRes.segments.region} ｜ 系统派发位（第 9–10 位）：${evalRes.segments.assigned} ｜ 尾号（第 11–16 位）：${evalRes.segments.customTail}`,
-        ]
-      )
-    );
-
-    // Card 2: Luhn Check Digit
-    if (evalRes.validLuhn) {
-      out.appendChild(
-        createValCard('ok', 'Luhn 校验位成立 ✓', [
-          `第 16 位校验码为 ${evalRes.actualCheckDigit}，符合国际银行卡 MOD 10 算法，数学上是一个合法卡号。`,
-        ])
-      );
-    } else {
-      const fixedCard = evalRes.cardNumber.slice(0, 15) + evalRes.expectedCheckDigit;
-      const badCard = createValCard('bad', 'Luhn 校验位不成立 ✗', [
-        `您输入的末位是 ${evalRes.actualCheckDigit}，但根据前 15 位计算，正确的第 16 位校验位必须是 ${evalRes.expectedCheckDigit}。`,
-        `修正后的合法卡号：${Rules.formatCardNumber(fixedCard)}`,
-      ]);
-      const fixBtn = document.createElement('button');
-      fixBtn.type = 'button';
-      fixBtn.className = 'btn-secondary btn-fix-card';
-      fixBtn.textContent = '替换为修正后的合法卡号';
-      fixBtn.addEventListener('click', () => {
-        els.fullCardInput.value = Rules.formatCardNumber(fixedCard);
-        updateAll();
-      });
-      badCard.appendChild(fixBtn);
-      out.appendChild(badCard);
-    }
-
-    // Card 3: BOC Custom Rules
-    if (evalRes.passedRules) {
-      out.appendChild(
-        createValCard('ok', '附加选号规则通过 ✓', [
-          '未检测到连续 3 位及以上相同数字或不允许的顺子组合（仍需以中行实际号池未被占用为准）。',
-        ])
-      );
-    } else {
-      out.appendChild(
-        createValCard(
-          'bad',
-          '触发中行自定义选号拦截规则 ✗',
-          evalRes.violations.map((v) => v.message)
-        )
-      );
-    }
-  }
-
-  function switchTab(tab) {
-    activeTab = tab;
-    const isGen = tab === 'generator';
-    els.tabGenerator.classList.toggle('active', isGen);
-    els.tabValidator.classList.toggle('active', !isGen);
-    els.tabGenerator.setAttribute('aria-selected', String(isGen));
-    els.tabValidator.setAttribute('aria-selected', String(!isGen));
-    els.generatorSection.hidden = !isGen;
-    els.validatorSection.hidden = isGen;
-    updateAll();
-  }
-
-  function updateAll() {
-    updateCardPreview();
-    if (activeTab === 'generator') {
-      renderGeneratorResults();
-    } else {
-      renderValidatorOutput();
-    }
-  }
-
   function exportCsv() {
     if (!lastGenerationResult || !lastGenerationResult.ok || lastGenerationResult.candidates.length === 0) {
-      showToast('当前没有可导出的卡号结果');
+      showToast('当前没有可导出的卡号结果', 'generator');
       return;
     }
 
@@ -449,7 +645,7 @@
       : lastGenerationResult.candidates;
 
     if (rows.length === 0) {
-      showToast('当前筛选下没有可导出的卡号');
+      showToast('当前筛选下没有可导出的卡号', 'generator');
       return;
     }
 
@@ -483,24 +679,119 @@
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    showToast(`已导出 ${rows.length} 条记录到 CSV`);
+    showToast(`已导出 ${rows.length} 条记录到 CSV`, 'generator');
+  }
+
+  // ========================
+  // Navigation & Events
+  // ========================
+
+  function switchTab(tab) {
+    activeTab = tab;
+    const isAdvisor = tab === 'advisor';
+    els.tabAdvisor.classList.toggle('active', isAdvisor);
+    els.tabGenerator.classList.toggle('active', !isAdvisor);
+    els.tabAdvisor.setAttribute('aria-selected', String(isAdvisor));
+    els.tabGenerator.setAttribute('aria-selected', String(!isAdvisor));
+
+    els.advisorSection.hidden = !isAdvisor;
+    els.generatorSection.hidden = isAdvisor;
+    els.advisorResultsView.hidden = !isAdvisor;
+    els.generatorResultsView.hidden = isAdvisor;
+
+    updateAll();
+  }
+
+  function switchSubTab(subTab) {
+    activeSubTab = subTab;
+    const isTail6 = subTab === 'tail6';
+    els.subTabTail6.classList.toggle('active', isTail6);
+    els.subTabTail5.classList.toggle('active', !isTail6);
+    els.subTabTail6.setAttribute('aria-selected', String(isTail6));
+    els.subTabTail5.setAttribute('aria-selected', String(!isTail6));
+    renderAdvisorResults();
+  }
+
+  function updateAll() {
+    if (activeTab === 'advisor') {
+      runAdvisor();
+    } else {
+      updateCardPreview();
+      renderGeneratorResults();
+    }
   }
 
   function bindEvents() {
+    els.tabAdvisor.addEventListener('click', () => switchTab('advisor'));
     els.tabGenerator.addEventListener('click', () => switchTab('generator'));
-    els.tabValidator.addEventListener('click', () => switchTab('validator'));
+    els.subTabTail6.addEventListener('click', () => switchSubTab('tail6'));
+    els.subTabTail5.addEventListener('click', () => switchSubTab('tail5'));
+
+    els.presetButtons.forEach((btn) => {
+      btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+    });
+
+    els.digitButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        clearPresetHighlight();
+        btn.classList.toggle('active');
+        runAdvisor();
+      });
+    });
+
+    els.clearDigitsBtn.addEventListener('click', () => {
+      clearPresetHighlight();
+      els.digitButtons.forEach((btn) => btn.classList.remove('active'));
+      runAdvisor();
+    });
+
+    [
+      els.patDensity,
+      els.patIdentical,
+      els.patIdenticalLen,
+      els.patMotif,
+      els.patMotifType,
+      els.patSequential,
+      els.patPalindrome,
+      els.patSubstring,
+    ].forEach((el) => {
+      el.addEventListener('change', () => {
+        clearPresetHighlight();
+        runAdvisor();
+      });
+    });
+
+    els.patSubstringInput.addEventListener('input', () => {
+      clearPresetHighlight();
+      els.patSubstringInput.value = Rules.sanitizeDigits(els.patSubstringInput.value).slice(0, 6);
+      if (els.patSubstringInput.value.length > 0) {
+        els.patSubstring.checked = true;
+      }
+      runAdvisor();
+    });
+
+    els.runAdvisorBtn.addEventListener('click', runAdvisor);
+
+    els.advisorRegionInput.addEventListener('input', () => {
+      syncRegion(els.advisorRegionInput.value);
+      updateAll();
+    });
+
+    els.advisorRegionPreset.addEventListener('change', () => {
+      if (els.advisorRegionPreset.value) {
+        syncRegion(els.advisorRegionPreset.value);
+        updateAll();
+      }
+    });
 
     els.regionInput.addEventListener('input', () => {
-      const clean = Rules.sanitizeDigits(els.regionInput.value).slice(0, 2);
-      els.regionInput.value = clean;
-      const matched = Rules.REGION_PRESETS.some((p) => p.code === clean);
-      els.regionPreset.value = matched ? clean : '';
+      syncRegion(els.regionInput.value);
       updateAll();
     });
 
     els.regionPreset.addEventListener('change', () => {
       if (els.regionPreset.value) {
-        els.regionInput.value = els.regionPreset.value;
+        syncRegion(els.regionPreset.value);
         updateAll();
       }
     });
@@ -522,16 +813,6 @@
       updateAll();
     });
 
-    els.fullCardInput.addEventListener('input', () => {
-      updateAll();
-    });
-
-    els.clearFullCardBtn.addEventListener('click', () => {
-      els.fullCardInput.value = '';
-      els.fullCardInput.focus();
-      updateAll();
-    });
-
     [
       els.ruleIdentical,
       els.ruleSequentialSelect,
@@ -544,14 +825,14 @@
 
     els.copyCompliantBtn.addEventListener('click', () => {
       if (!lastGenerationResult || !lastGenerationResult.ok) {
-        showToast('请先输入有效的地区位与尾号');
+        showToast('请先输入有效的地区位与尾号', 'generator');
         return;
       }
       const list = lastGenerationResult.candidates
         .filter((c) => c.passedRules)
         .map((c) => c.cardNumber);
       if (list.length === 0) {
-        showToast('当前没有完全合规的卡号可复制');
+        showToast('当前没有完全合规的卡号可复制', 'generator');
         return;
       }
       copyText(list.join('\n'), `全部 ${list.length} 个合规卡号`);
@@ -562,5 +843,5 @@
 
   initRegionPresets();
   bindEvents();
-  updateAll();
+  switchTab('advisor');
 })();
