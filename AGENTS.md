@@ -11,6 +11,7 @@
 | 文档 | 内容 |
 |---|---|
 | [docs/SPEC.md](docs/SPEC.md) | 产品行为的**唯一依据** |
+| [docs/tasks/README.md](docs/tasks/README.md) | **开发任务与执行流程**；做开发时从这里开始 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 现状代码与目标架构 |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | 决策原因与已废弃方案 |
 | [docs/brainstorm-strategy-advisor.md](docs/brainstorm-strategy-advisor.md) | 原始设计稿，**历史参考**；与 SPEC 冲突时以 SPEC 为准 |
@@ -21,7 +22,7 @@
 
 ```bash
 python3 -m http.server 8080            # 或直接打开 index.html
-node --test tests/card-rules.test.js
+node --test tests/*.test.js
 ```
 
 ## 代码约定
@@ -36,12 +37,14 @@ node --test tests/card-rules.test.js
 
 - 卡号 16 位：`223300` + 地区位 2 位 + 系统派发位 + 自选尾号（末位为 Luhn 校验位）。
 - 6 位尾号对应 10 个号码，5 位对应 100 个；两类不混合排名。
-- 中行尾号规则只作用于自选尾号（默认）；偏好评分作用于第 9–16 位。
+- 中行尾号规则只作用于自选尾号；偏好评分作用于第 9–16 位。
 - 预设和偏好操作不得修改中行规则。
 - 全部本地计算，不发任何网络请求，不上传输入。
 - 卡号分段配色含义固定。
 
 ## 工作方式
+
+- 开发按 [docs/tasks/README.md](docs/tasks/README.md) 的流程逐个任务进行，在功能分支上提交，不直接合并到 `main`。
 
 - SPEC 中标有 **【建议】** 的项默认按此实现；确需调整时改动后更新文档。
 - 改行为时同步更新 SPEC / ARCHITECTURE / README 和测试。

@@ -214,46 +214,28 @@ flowchart TB
   G --> SC
 ```
 
-建议模块划分（文件名可调整）：
+模块划分（接口以 [开发任务](tasks/README.md) 为准）：
 
-| 模块 | 职责 |
-|---|---|
-| `card-rules.js` | Luhn、中行规则、推算（保留） |
-| `preferences.js` | 偏好数据结构、归一化、冲突处理、模板可行性（纯函数） |
-| `scoring.js` | 单卡评分、尾号聚合、比较函数（纯函数，顾问页与推算页共用） |
-| `ranking-worker` | 全量计算与进度消息 |
-| `app.js` | 状态、持久化、渲染 |
+| 模块 | 职责 | 任务 |
+|---|---|---|
+| `card-rules.js` | Luhn、中行规则、推算（保留） | T01 |
+| `preferences.js` | 偏好状态、预设、冲突处理、持久化格式 | [T02](tasks/T02-preferences.md) |
+| `scoring.js` | 单卡评分与标签（顾问页与推算页的唯一评分实现） | [T03](tasks/T03-scoring.md) |
+| `ranking.js` | 全量计算、尾号聚合与排名 | [T04](tasks/T04-ranking-engine.md) |
+| `scheduler.js` | 后台线程、主线程回退、防抖与临时排名状态机 | [T05](tasks/T05-scheduler.md) |
+| `generator.js` | 推算页排序、过滤、CSV、输入防抖 | [T08](tasks/T08-generator.md) |
+| `app.js` | 持久化读写与渲染 | T06–T09 |
 
 ---
 
-## 9. 数据模型（建议）
+## 9. 数据模型
 
-```js
-preferences = {
-  digits: ['6', '8'],
-  singleRepeat: false,
-  straight: false,
-  palindrome: false,
-  identical: 4,            // null | 3 | 4 | 5
-  template: 'ABAB',        // null | /^[A-Z]{4,8}$/
-  substring: '',           // /^\d{0,8}$/
-}
-excluded = { digits: [], preset: null }   // preset: null | 'card-head'
-view     = { sort5: 'best' /* | 'group' */, limit: 20 }
-
-cardScore = { zero: false /* 零分排在所有非零分之后 */, hits: 2, degree: [8] /* 各程度型项目的八分数 */, tags: [] }
-tailResult = {
-  tail, length, rank, tied,
-  best: { cardNumber, score },
-  distribution: [{ hits, completion, count }],   // 6 位展示用
-  bestCount, sumHits, sumCompletion,             // 5 位展示与排序用
-}
-```
+偏好状态见 [T02](tasks/T02-preferences.md)，单卡得分见 [T03](tasks/T03-scoring.md)，尾号结果见 [T04](tasks/T04-ranking-engine.md)。
 
 要点：
 
-- 所有修改经过同一个入口，由冲突处理函数按“最新操作优先”归一化后写入。
-- “沿用卡头”存预设标记，排除名单由地区位派生。
+- 所有偏好修改经过同一个入口（`reduce`），在其中处理冲突。
+- “沿用卡头”存开关标记，偏好数字与排除名单由地区位派生。
 - 读写 `localStorage` 需 `try/catch`，读到的数据需校验，失败时回退默认值。
 
 ---
@@ -279,7 +261,9 @@ tailResult = {
 
 ### 10.3 原型实测
 
-原型采用另一种遍历顺序（单循环遍历第 9–15 位后统一聚合），**上面建议的遍历顺序尚未实测**。
+按上面建议的遍历顺序写的试验实现（未提交；2 核开发机，Node）：偏好 + 四连 + ABAB、首次默认值、顺子 + 回文、单项重复这四类约 0.8–1.0 s，多项检查与模板的重负载约 2.2 s，取前 20 条不超过 80 ms。浏览器与限速下未测。
+
+下面是更早的原型数据，遍历顺序不同（单循环遍历第 9–15 位后统一聚合），仅作慢速设备的参考：
 
 单次完成两类排名：Node 约 1.8 s，Chromium 约 1.7 s，CPU 限速 1/4 约 7.3 s。较重条件（秒）：
 
@@ -292,18 +276,15 @@ tailResult = {
 
 未做深度优化，限速为模拟值，没有真机数据，多线程未测。结论：**不能保证“算完再展示”**，因此采用异步方案（已确认）。
 
-### 10.4 调度协议（建议）
+### 10.4 调度
 
-```text
-主线程 → 后台：start { jobId, region, rules, preferences, excluded, sort5, limit }
-后台 → 主线程：progress { jobId, done, total, top6, top5 }   // 周期性，各含前 limit 个
-后台 → 主线程：done { jobId, … }
-```
+消息格式和状态机见 [T05](tasks/T05-scheduler.md)。要点：
 
-- 变化时丢弃旧任务（终止线程或按 `jobId` 忽略），约 300ms 防抖后重启。
+- 条件变化时终止旧线程，约 300ms 防抖后用新线程重启。
+- 每次结果同时包含 6 位和 5 位两种排序，切换排序不重算。
 - 开始 3 秒内完成则只渲染最终结果；否则渲染一次临时前 N（默认 20），之后仅提示可更新，由用户点击替换。
-- “加载更多”需要超过当前保留数量时，应能从完整结果中取，不重新计算。
-- 排除数字在推算页变化时只标记顾问结果过期，回到顾问页再启动。
+- 完成后后台线程保留结果，“加载更多”直接取，不重新计算。
+- 排除数字在推算页变化时，回到顾问页再计算。
 
 ### 10.5 `file://` 限制
 
@@ -347,6 +328,7 @@ Firefox、Safari 和手机浏览器尚未验证。
 | `66868` 最佳优先 | 第 3，同分 2 个；整组均值 1.02 项、70% |
 | `66868` 整组优先 | 第 1，同分 4 个 |
 
+- 完整的验收基准见 [tasks/fixtures](tasks/fixtures/)。
 - 界面：浏览器脚本验证两页联动、持久化、异步提示和手机宽度布局。
 
 ---

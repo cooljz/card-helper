@@ -1,0 +1,129 @@
+# T06 · 顾问页偏好面板，切换到新计算流程
+
+## 目标
+
+偏好改由 `BocPreferences` 管理并持久化，顾问页改用 `BocScheduler` + `BocRanking` 计算。结果区本任务只做**最简列表**（名次、尾号、最佳号码），完整卡片在 T07。
+
+## 前置
+
+T05。
+
+## 参考
+
+SPEC 3、4、5、8；ARCHITECTURE 3、4。
+
+## 改动范围
+
+`index.html`、`styles/main.css`、`scripts/app.js`
+
+## 页面结构
+
+| 元素 | 要求 |
+|---|---|
+| 预设按钮 | 保留四个 `data-preset`；`straight` 的文字改为“📈 顺子”。高亮由 `activePreset(state)` 决定 |
+| `#advisorRegionInput`、下拉 | 保留 |
+| 数字区标题 | “1. 你偏爱哪些数字？（左键偏好，右键或长按排除）” |
+| `#cardHeadBtn` | 新增“沿用卡头”按钮，放在数字区；生效时带 `active`、`aria-pressed="true"` |
+| `#digitPicker .digit-btn` | 偏好带 `active`；排除带 `excluded`（划线或 `×`，与偏好明显区分）。`aria-label` 写明状态 |
+| `#clearDigitsBtn` | 保留，只清偏好数字 |
+| 数字区说明 | “选中的数字在后 8 位出现越多排名越靠前；右键或长按排除数字。” |
+| `#patSingleRepeat` | 新增“单项重复” |
+| `#patIdentical`、`#patIdenticalLen` | 文字“连号”；选项 3、4、5：三连及以上、四连及以上、五连及以上 |
+| `#patTemplate`、`#patTemplateType`、`#patTemplateInput` | “组合重复”。下拉为 `TEMPLATES` 八项加 `custom`（自定义）；仅选自定义时显示输入框（`maxlength=8`）和提示 `#patTemplateHint` |
+| `#patSequential`、`#patPalindrome` | 文字“顺子”“对称回文（如 7667、0110）” |
+| `#patSubstring`、`#patSubstringInput` | “必含子串”，`maxlength=8` |
+| 删除 | `#patDensity`、`#patMotif`、`#patMotifType`、`#runAdvisorBtn` |
+
+`#showOnlyCompliant` 所在行加类 `generator-only`，只在推算页显示。`#ruleForbid4` 暂时保留（T08 删除），同样加 `generator-only`；它对顾问页**没有影响**。
+
+## 行为
+
+### 状态
+
+- 启动：`state = deserialize(读取 localStorage['boc2233.state'])`。
+- 唯一修改入口 `dispatch(action)`：`reduce` → 保存 → 按状态重绘控件 → `refreshAdvisor()`。
+- 读写 `localStorage` 都包在 `try/catch`；失败时仅内存生效。
+- 地区位两个输入框都走 `setRegion`。
+
+### 控件
+
+| 操作 | 动作 |
+|---|---|
+| 数字左键 | `toggleDigit` |
+| 数字右键（`contextmenu`，阻止默认菜单） | `toggleExcluded` |
+| 数字长按 500 ms（触摸、手写笔） | `toggleExcluded` |
+| 复选框开关 | 对应 `setFlag` / `setIdentical` / `setTemplate` / `setSubstring`；复选框的勾选状态始终由状态决定 |
+| 连号长度下拉 | 勾选时 `setIdentical`；未勾选时改下拉即勾选 |
+| 模板下拉 | 选常用模板即 `setTemplate`（并勾选）；选“自定义”显示输入框，输入合法前不改状态 |
+| 自定义模板输入 | 停止输入 1 秒或失焦时 `setTemplate`；非法时置空并显示“需 4–8 个字母” |
+| 子串输入 | 只留数字；停止输入 1 秒或失焦时 `setSubstring`（并勾选）。取消勾选时 `setSubstring('')`，输入框文字保留，重新勾选时再应用 |
+| 预设、沿用卡头、清空数字 | `applyPreset`、`toggleCardHead`、`clearDigits` |
+
+长按实现要点：Android 长按同时会触发 `contextmenu`，且抬手后会有 `click`。一次长按只能切换一次：记录最近一次 `pointerType`，触摸时由计时器处理、忽略 `contextmenu`，并吞掉随后的 `click`；移动超过 10 px、`pointercancel`、提前抬手时取消计时。样式上给数字按钮禁用文本选择和 iOS 长按菜单（`user-select: none; -webkit-touch-callout: none`）。
+
+重绘控件时，不要覆盖正在输入、尚未提交的输入框。预设或冲突处理改变了子串 / 模板时，要同步到输入框并取消其待提交计时。
+
+### 计算
+
+```text
+refreshAdvisor():
+  若当前不在顾问页：什么都不做
+  若地区位不足 2 位：scheduler.request(null)，提示“请输入 2 位地区位”
+  否则若没有偏好：scheduler.request(null)，提示“请先选择偏好（偏好数字、排列模式或必含子串）”
+  否则：scheduler.request({ region, preferences, excluded, rules })
+```
+
+- `dispatch`、规则控件变化、切换到顾问页时调用。输入没变时调度器自己忽略。
+- 切到推算页不取消计算。`setSort5` 不触发重算（输入里没有 `sort5`）。
+- 推算页上改地区位、规则时不启动顾问计算，回到顾问页时才算。
+- `createRunner` 用 Worker runner，`createFallbackRunner` 用本地 runner；环境没有 `Worker` 时直接用本地 runner。
+
+### 最简结果列表
+
+- `waiting`、`computing`：显示“计算中…（百分比）”。
+- `provisional`：列表上方标“临时排名”和百分比；`finalReady` 或当前列表有更新时显示一个按钮调用 `applyLatest()`。
+- 列表每行：`#名次`、尾号、最佳号码（沿用 `buildSegmentedCardCell`，派发位长度 = 8 − 尾号长度）。5 位子标签按 `state.sort5` 取列表。
+- 卡面预览取当前列表第一项。
+- 删除 `app.js` 里的 `PRESETS`、`applyPreset`、`getSelectedDigits`、`runAdvisor`、`formatPoolSummary` 和旧结果渲染。`card-rules.js` 里的旧推荐函数本任务不删。
+
+## 验收
+
+```bash
+node --test tests/*.test.js
+grep -nE "recommendStrategies|patDensity|runAdvisor" scripts/app.js index.html   # 应无输出
+```
+
+浏览器（`file://`）：
+
+| # | 操作 | 期望 |
+|---|---|---|
+| 1 | 清空存储后打开 | 0/1 预设高亮，地区位 01；6 位第 1 为 `001010`（`2233 0001 0000 1010`），5 位第 1 为 `00101` |
+| 2 | 地区位 64，偏好只留 6、8，四连 + `ABAB` | 6 位第 1 为 `668686` |
+| 3 | 右键偏好中的 6 | 6 变为排除样式；再右键解除，且 6 不恢复为偏好 |
+| 4 | 触摸长按某数字（手机模拟） | 只切换一次排除，页面不弹系统菜单 |
+| 5 | 点“沿用卡头”（地区位 64） | 偏好 0、2、3、4、6，排除 1、5、7、8、9；改地区位为 01 后随之更新 |
+| 6 | 依次选连号、回文，再选 `ABCDABCD` | 前两者被取消勾选 |
+| 7 | 子串输入 `88`，等 1 秒 | `ABCDABCD` 被取消 |
+| 8 | 刷新页面 | 偏好、排除、地区位恢复；规则设置回默认 |
+| 9 | 清掉所有偏好 | 出现“请先选择偏好…”，不计算 |
+| 10 | 地区位删到 1 位 | 出现“请输入 2 位地区位” |
+| 11 | 1 秒内连续点 5 个数字 | 只启动一次计算 |
+| 12 | 计算进行中点击其他控件 | 立即响应 |
+| 13 | 点任一预设 | 规则面板的值不变 |
+
+推算页行为本任务应与之前一致。
+
+## 不做
+
+完整结果卡片、加载更多、提示条文案（T07）；推算页改动（T08）。
+
+## 完成清单
+
+- [ ] 代码改动
+- [ ] 测试通过
+- [ ] 浏览器验收 1–13
+- [ ] 状态表已更新
+
+## 实现记录
+
+（实现者填写）

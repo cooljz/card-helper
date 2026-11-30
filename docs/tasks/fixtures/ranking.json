@@ -1,0 +1,1508 @@
+{
+ "note": "由独立的朴素参考实现按 SPEC 第 6 节计算。默认中行规则（不限顺子）。total 为参与排名的尾号数。",
+ "scenarios": [
+  {
+   "id": "S1",
+   "name": "地区64 偏好6/8+四连+ABAB",
+   "region": "64",
+   "preferences": {"digits": ["6", "8"], "singleRepeat": false, "straight": false, "palindrome": false, "identical": 4, "template": "ABAB", "substring": ""},
+   "excluded": [],
+   "degreeCount": 1,
+   "total6": 963090,
+   "total5": 97200,
+   "templateMatched": true,
+   "tail6": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 10,
+      "tail": "668686",
+      "bestCard": "2233006486668686",
+      "bestTags": "8位全中 · 四连无 · ABAB",
+      "distribution": [
+       {"zero": false, "hits": 2, "degreeSum": 8, "count": 1},
+       {"zero": false, "hits": 1, "degreeSum": 7, "count": 2},
+       {"zero": false, "hits": 1, "degreeSum": 6, "count": 7}
+      ]
+     },
+     {
+      "rank": 1,
+      "tied": 10,
+      "tail": "668688",
+      "bestCard": "2233006468668688",
+      "bestTags": "8位全中 · 四连无 · ABAB",
+      "distribution": [
+       {"zero": false, "hits": 2, "degreeSum": 8, "count": 1},
+       {"zero": false, "hits": 1, "degreeSum": 7, "count": 2},
+       {"zero": false, "hits": 1, "degreeSum": 6, "count": 7}
+      ]
+     },
+     {
+      "rank": 1,
+      "tied": 10,
+      "tail": "686868",
+      "bestCard": "2233006488686868",
+      "bestTags": "8位全中 · 四连无 · ABAB",
+      "distribution": [
+       {"zero": false, "hits": 2, "degreeSum": 8, "count": 1},
+       {"zero": false, "hits": 1, "degreeSum": 7, "count": 2},
+       {"zero": false, "hits": 1, "degreeSum": 6, "count": 7}
+      ]
+     }
+    ],
+    "named": [
+     {
+      "rank": 1,
+      "tied": 10,
+      "tail": "886868",
+      "bestCard": "2233006468886868",
+      "bestTags": "8位全中 · 四连无 · ABAB",
+      "distribution": [
+       {"zero": false, "hits": 2, "degreeSum": 8, "count": 1},
+       {"zero": false, "hits": 1, "degreeSum": 7, "count": 2},
+       {"zero": false, "hits": 1, "degreeSum": 6, "count": 7}
+      ]
+     },
+     {
+      "rank": 11,
+      "tied": 2,
+      "tail": "686686",
+      "bestCard": "2233006488686686",
+      "bestTags": "8位全中 · 四连无 · ABAB",
+      "distribution": [
+       {"zero": false, "hits": 2, "degreeSum": 8, "count": 1},
+       {"zero": false, "hits": 0, "degreeSum": 7, "count": 2},
+       {"zero": false, "hits": 0, "degreeSum": 6, "count": 7}
+      ]
+     }
+    ]
+   },
+   "tail5best": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 2,
+      "tail": "68686",
+      "bestCard": "2233006466868686",
+      "bestTags": "8位全中 · 四连无 · ABAB",
+      "best": {"zero": false, "hits": 2, "degreeSum": 8},
+      "bestCount": 2,
+      "sumHits": 102,
+      "sumDegree": 560
+     },
+     {
+      "rank": 1,
+      "tied": 2,
+      "tail": "86868",
+      "bestCard": "2233006468886868",
+      "bestTags": "8位全中 · 四连无 · ABAB",
+      "best": {"zero": false, "hits": 2, "degreeSum": 8},
+      "bestCount": 2,
+      "sumHits": 102,
+      "sumDegree": 560
+     },
+     {
+      "rank": 3,
+      "tied": 2,
+      "tail": "66868",
+      "bestCard": "2233006486866868",
+      "bestTags": "8位全中 · 四连无 · ABAB",
+      "best": {"zero": false, "hits": 2, "degreeSum": 8},
+      "bestCount": 1,
+      "sumHits": 102,
+      "sumDegree": 560
+     }
+    ],
+    "named": [
+     {
+      "rank": 3,
+      "tied": 2,
+      "tail": "66868",
+      "bestCard": "2233006486866868",
+      "bestTags": "8位全中 · 四连无 · ABAB",
+      "best": {"zero": false, "hits": 2, "degreeSum": 8},
+      "bestCount": 1,
+      "sumHits": 102,
+      "sumDegree": 560
+     }
+    ]
+   },
+   "tail5group": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 4,
+      "tail": "66868",
+      "bestCard": "2233006486866868",
+      "bestTags": "8位全中 · 四连无 · ABAB",
+      "best": {"zero": false, "hits": 2, "degreeSum": 8},
+      "bestCount": 1,
+      "sumHits": 102,
+      "sumDegree": 560
+     },
+     {
+      "rank": 1,
+      "tied": 4,
+      "tail": "68686",
+      "bestCard": "2233006466868686",
+      "bestTags": "8位全中 · 四连无 · ABAB",
+      "best": {"zero": false, "hits": 2, "degreeSum": 8},
+      "bestCount": 2,
+      "sumHits": 102,
+      "sumDegree": 560
+     },
+     {
+      "rank": 1,
+      "tied": 4,
+      "tail": "86868",
+      "bestCard": "2233006468886868",
+      "bestTags": "8位全中 · 四连无 · ABAB",
+      "best": {"zero": false, "hits": 2, "degreeSum": 8},
+      "bestCount": 2,
+      "sumHits": 102,
+      "sumDegree": 560
+     }
+    ],
+    "named": [
+     {
+      "rank": 1,
+      "tied": 4,
+      "tail": "66868",
+      "bestCard": "2233006486866868",
+      "bestTags": "8位全中 · 四连无 · ABAB",
+      "best": {"zero": false, "hits": 2, "degreeSum": 8},
+      "bestCount": 1,
+      "sumHits": 102,
+      "sumDegree": 560
+     }
+    ]
+   },
+   "tails6WithBestHits2": 246,
+   "tails5WithBestHits2": 334
+  },
+  {
+   "id": "S2",
+   "name": "首次打开默认值（0/1极客复合，地区01）",
+   "region": "01",
+   "preferences": {"digits": ["0", "1"], "singleRepeat": false, "straight": false, "palindrome": false, "identical": 4, "template": "ABAB", "substring": ""},
+   "excluded": [],
+   "degreeCount": 1,
+   "total6": 963090,
+   "total5": 97200,
+   "templateMatched": true,
+   "tail6": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 1,
+      "tail": "001010",
+      "bestCard": "2233000100001010",
+      "bestTags": "8位全中 · 四连 · ABAB",
+      "distribution": [
+       {"zero": false, "hits": 3, "degreeSum": 8, "count": 1},
+       {"zero": false, "hits": 1, "degreeSum": 7, "count": 2},
+       {"zero": false, "hits": 1, "degreeSum": 6, "count": 7}
+      ]
+     },
+     {
+      "rank": 2,
+      "tied": 5,
+      "tail": "010100",
+      "bestCard": "2233000110010100",
+      "bestTags": "8位全中 · 四连无 · ABAB",
+      "distribution": [
+       {"zero": false, "hits": 2, "degreeSum": 8, "count": 1},
+       {"zero": false, "hits": 1, "degreeSum": 7, "count": 2},
+       {"zero": false, "hits": 1, "degreeSum": 6, "count": 7}
+      ]
+     },
+     {
+      "rank": 2,
+      "tied": 5,
+      "tail": "010101",
+      "bestCard": "2233000101010101",
+      "bestTags": "8位全中 · 四连无 · ABAB",
+      "distribution": [
+       {"zero": false, "hits": 2, "degreeSum": 8, "count": 1},
+       {"zero": false, "hits": 1, "degreeSum": 7, "count": 2},
+       {"zero": false, "hits": 1, "degreeSum": 6, "count": 7}
+      ]
+     }
+    ],
+    "named": [
+     {
+      "rank": 1,
+      "tied": 1,
+      "tail": "001010",
+      "bestCard": "2233000100001010",
+      "bestTags": "8位全中 · 四连 · ABAB",
+      "distribution": [
+       {"zero": false, "hits": 3, "degreeSum": 8, "count": 1},
+       {"zero": false, "hits": 1, "degreeSum": 7, "count": 2},
+       {"zero": false, "hits": 1, "degreeSum": 6, "count": 7}
+      ]
+     },
+     {
+      "rank": 2,
+      "tied": 5,
+      "tail": "010101",
+      "bestCard": "2233000101010101",
+      "bestTags": "8位全中 · 四连无 · ABAB",
+      "distribution": [
+       {"zero": false, "hits": 2, "degreeSum": 8, "count": 1},
+       {"zero": false, "hits": 1, "degreeSum": 7, "count": 2},
+       {"zero": false, "hits": 1, "degreeSum": 6, "count": 7}
+      ]
+     }
+    ]
+   },
+   "tail5best": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 1,
+      "tail": "00101",
+      "bestCard": "2233000110000101",
+      "bestTags": "8位全中 · 四连 · ABAB",
+      "best": {"zero": false, "hits": 3, "degreeSum": 8},
+      "bestCount": 1,
+      "sumHits": 103,
+      "sumDegree": 560
+     },
+     {
+      "rank": 2,
+      "tied": 1,
+      "tail": "01010",
+      "bestCard": "2233000100001010",
+      "bestTags": "8位全中 · 四连 · ABAB",
+      "best": {"zero": false, "hits": 3, "degreeSum": 8},
+      "bestCount": 1,
+      "sumHits": 102,
+      "sumDegree": 560
+     },
+     {
+      "rank": 3,
+      "tied": 1,
+      "tail": "10100",
+      "bestCard": "2233000100110100",
+      "bestTags": "8位全中 · 四连无 · ABAB",
+      "best": {"zero": false, "hits": 2, "degreeSum": 8},
+      "bestCount": 2,
+      "sumHits": 102,
+      "sumDegree": 560
+     }
+    ],
+    "named": [
+     {
+      "rank": 1,
+      "tied": 1,
+      "tail": "00101",
+      "bestCard": "2233000110000101",
+      "bestTags": "8位全中 · 四连 · ABAB",
+      "best": {"zero": false, "hits": 3, "degreeSum": 8},
+      "bestCount": 1,
+      "sumHits": 103,
+      "sumDegree": 560
+     }
+    ]
+   },
+   "tail5group": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 1,
+      "tail": "00101",
+      "bestCard": "2233000110000101",
+      "bestTags": "8位全中 · 四连 · ABAB",
+      "best": {"zero": false, "hits": 3, "degreeSum": 8},
+      "bestCount": 1,
+      "sumHits": 103,
+      "sumDegree": 560
+     },
+     {
+      "rank": 2,
+      "tied": 1,
+      "tail": "01010",
+      "bestCard": "2233000100001010",
+      "bestTags": "8位全中 · 四连 · ABAB",
+      "best": {"zero": false, "hits": 3, "degreeSum": 8},
+      "bestCount": 1,
+      "sumHits": 102,
+      "sumDegree": 560
+     },
+     {
+      "rank": 3,
+      "tied": 1,
+      "tail": "10100",
+      "bestCard": "2233000100110100",
+      "bestTags": "8位全中 · 四连无 · ABAB",
+      "best": {"zero": false, "hits": 2, "degreeSum": 8},
+      "bestCount": 2,
+      "sumHits": 102,
+      "sumDegree": 560
+     }
+    ],
+    "named": [
+     {
+      "rank": 1,
+      "tied": 1,
+      "tail": "00101",
+      "bestCard": "2233000110000101",
+      "bestTags": "8位全中 · 四连 · ABAB",
+      "best": {"zero": false, "hits": 3, "degreeSum": 8},
+      "bestCount": 1,
+      "sumHits": 103,
+      "sumDegree": 560
+     }
+    ]
+   }
+  },
+  {
+   "id": "S3",
+   "name": "520纪念子串预设，地区01",
+   "region": "01",
+   "preferences": {"digits": ["7"], "singleRepeat": false, "straight": false, "palindrome": false, "identical": 4, "template": null, "substring": "520"},
+   "excluded": [],
+   "degreeCount": 1,
+   "total6": 23242,
+   "total5": 19602,
+   "tail6": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 1,
+      "tail": "775207",
+      "bestCard": "2233000177775207",
+      "bestTags": "5位全中 · 四连",
+      "distribution": [{"zero": false, "hits": 1, "degreeSum": 5, "count": 1}, {"zero": false, "hits": 0, "degreeSum": 3, "count": 9}]
+     },
+     {
+      "rank": 2,
+      "tied": 1,
+      "tail": "775520",
+      "bestCard": "2233000177775520",
+      "bestTags": "4位全中 · 四连",
+      "distribution": [{"zero": false, "hits": 1, "degreeSum": 4, "count": 1}, {"zero": false, "hits": 0, "degreeSum": 2, "count": 9}]
+     },
+     {
+      "rank": 3,
+      "tied": 1,
+      "tail": "445207",
+      "bestCard": "2233000144445207",
+      "bestTags": "1位全中 · 四连",
+      "distribution": [
+       {"zero": false, "hits": 1, "degreeSum": 1, "count": 1},
+       {"zero": false, "hits": 0, "degreeSum": 3, "count": 1},
+       {"zero": false, "hits": 0, "degreeSum": 1, "count": 8}
+      ]
+     }
+    ],
+    "named": [
+     {
+      "rank": 1,
+      "tied": 1,
+      "tail": "775207",
+      "bestCard": "2233000177775207",
+      "bestTags": "5位全中 · 四连",
+      "distribution": [{"zero": false, "hits": 1, "degreeSum": 5, "count": 1}, {"zero": false, "hits": 0, "degreeSum": 3, "count": 9}]
+     }
+    ]
+   },
+   "tail5best": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 1,
+      "tail": "75207",
+      "bestCard": "2233000177775207",
+      "bestTags": "5位全中 · 四连",
+      "best": {"zero": false, "hits": 1, "degreeSum": 5},
+      "bestCount": 1,
+      "sumHits": 1,
+      "sumDegree": 230
+     },
+     {
+      "rank": 2,
+      "tied": 1,
+      "tail": "77520",
+      "bestCard": "2233000157777520",
+      "bestTags": "4位全中 · 四连",
+      "best": {"zero": false, "hits": 1, "degreeSum": 4},
+      "bestCount": 1,
+      "sumHits": 1,
+      "sumDegree": 230
+     },
+     {
+      "rank": 3,
+      "tied": 1,
+      "tail": "75520",
+      "bestCard": "2233000177775520",
+      "bestTags": "4位全中 · 四连",
+      "best": {"zero": false, "hits": 1, "degreeSum": 4},
+      "bestCount": 1,
+      "sumHits": 1,
+      "sumDegree": 130
+     }
+    ],
+    "named": [
+     {
+      "rank": 1,
+      "tied": 1,
+      "tail": "75207",
+      "bestCard": "2233000177775207",
+      "bestTags": "5位全中 · 四连",
+      "best": {"zero": false, "hits": 1, "degreeSum": 5},
+      "bestCount": 1,
+      "sumHits": 1,
+      "sumDegree": 230
+     }
+    ]
+   },
+   "tail5group": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 1,
+      "tail": "75207",
+      "bestCard": "2233000177775207",
+      "bestTags": "5位全中 · 四连",
+      "best": {"zero": false, "hits": 1, "degreeSum": 5},
+      "bestCount": 1,
+      "sumHits": 1,
+      "sumDegree": 230
+     },
+     {
+      "rank": 2,
+      "tied": 1,
+      "tail": "77520",
+      "bestCard": "2233000157777520",
+      "bestTags": "4位全中 · 四连",
+      "best": {"zero": false, "hits": 1, "degreeSum": 4},
+      "bestCount": 1,
+      "sumHits": 1,
+      "sumDegree": 230
+     },
+     {
+      "rank": 3,
+      "tied": 1,
+      "tail": "75520",
+      "bestCard": "2233000177775520",
+      "bestTags": "4位全中 · 四连",
+      "best": {"zero": false, "hits": 1, "degreeSum": 4},
+      "bestCount": 1,
+      "sumHits": 1,
+      "sumDegree": 130
+     }
+    ],
+    "named": [
+     {
+      "rank": 1,
+      "tied": 1,
+      "tail": "75207",
+      "bestCard": "2233000177775207",
+      "bestTags": "5位全中 · 四连",
+      "best": {"zero": false, "hits": 1, "degreeSum": 5},
+      "bestCount": 1,
+      "sumHits": 1,
+      "sumDegree": 230
+     }
+    ]
+   }
+  },
+  {
+   "id": "S4",
+   "name": "地区64 偏好6/8，排除其余8个数字",
+   "region": "64",
+   "preferences": {"digits": ["6", "8"], "singleRepeat": false, "straight": false, "palindrome": false, "identical": null, "template": null, "substring": ""},
+   "excluded": ["0", "1", "2", "3", "4", "5", "7", "9"],
+   "degreeCount": 1,
+   "total6": 24,
+   "total5": 16,
+   "tail6": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 24,
+      "tail": "668668",
+      "bestCard": "2233006488668668",
+      "bestTags": "8位全中",
+      "distribution": [{"zero": false, "hits": 1, "degreeSum": 8, "count": 1}, {"zero": true, "hits": 0, "degreeSum": 0, "count": 9}]
+     },
+     {
+      "rank": 1,
+      "tied": 24,
+      "tail": "668686",
+      "bestCard": "2233006486668686",
+      "bestTags": "8位全中",
+      "distribution": [{"zero": false, "hits": 1, "degreeSum": 8, "count": 1}, {"zero": true, "hits": 0, "degreeSum": 0, "count": 9}]
+     },
+     {
+      "rank": 1,
+      "tied": 24,
+      "tail": "668688",
+      "bestCard": "2233006468668688",
+      "bestTags": "8位全中",
+      "distribution": [{"zero": false, "hits": 1, "degreeSum": 8, "count": 1}, {"zero": true, "hits": 0, "degreeSum": 0, "count": 9}]
+     }
+    ],
+    "named": [
+     {"tail": "686866", "listed": false},
+     {
+      "rank": 1,
+      "tied": 24,
+      "tail": "668668",
+      "bestCard": "2233006488668668",
+      "bestTags": "8位全中",
+      "distribution": [{"zero": false, "hits": 1, "degreeSum": 8, "count": 1}, {"zero": true, "hits": 0, "degreeSum": 0, "count": 9}]
+     }
+    ]
+   },
+   "tail5best": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 12,
+      "tail": "66866",
+      "bestCard": "2233006466666866",
+      "bestTags": "8位全中",
+      "best": {"zero": false, "hits": 1, "degreeSum": 8},
+      "bestCount": 2,
+      "sumHits": 2,
+      "sumDegree": 16
+     },
+     {
+      "rank": 1,
+      "tied": 12,
+      "tail": "66886",
+      "bestCard": "2233006468866886",
+      "bestTags": "8位全中",
+      "best": {"zero": false, "hits": 1, "degreeSum": 8},
+      "bestCount": 2,
+      "sumHits": 2,
+      "sumDegree": 16
+     },
+     {
+      "rank": 1,
+      "tied": 12,
+      "tail": "68668",
+      "bestCard": "2233006468868668",
+      "bestTags": "8位全中",
+      "best": {"zero": false, "hits": 1, "degreeSum": 8},
+      "bestCount": 2,
+      "sumHits": 2,
+      "sumDegree": 16
+     }
+    ],
+    "named": [
+     {
+      "rank": 1,
+      "tied": 12,
+      "tail": "66866",
+      "bestCard": "2233006466666866",
+      "bestTags": "8位全中",
+      "best": {"zero": false, "hits": 1, "degreeSum": 8},
+      "bestCount": 2,
+      "sumHits": 2,
+      "sumDegree": 16
+     }
+    ]
+   },
+   "tail5group": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 12,
+      "tail": "66866",
+      "bestCard": "2233006466666866",
+      "bestTags": "8位全中",
+      "best": {"zero": false, "hits": 1, "degreeSum": 8},
+      "bestCount": 2,
+      "sumHits": 2,
+      "sumDegree": 16
+     },
+     {
+      "rank": 1,
+      "tied": 12,
+      "tail": "66886",
+      "bestCard": "2233006468866886",
+      "bestTags": "8位全中",
+      "best": {"zero": false, "hits": 1, "degreeSum": 8},
+      "bestCount": 2,
+      "sumHits": 2,
+      "sumDegree": 16
+     },
+     {
+      "rank": 1,
+      "tied": 12,
+      "tail": "68668",
+      "bestCard": "2233006468868668",
+      "bestTags": "8位全中",
+      "best": {"zero": false, "hits": 1, "degreeSum": 8},
+      "bestCount": 2,
+      "sumHits": 2,
+      "sumDegree": 16
+     }
+    ],
+    "named": [
+     {
+      "rank": 1,
+      "tied": 12,
+      "tail": "66866",
+      "bestCard": "2233006466666866",
+      "bestTags": "8位全中",
+      "best": {"zero": false, "hits": 1, "degreeSum": 8},
+      "bestCount": 2,
+      "sumHits": 2,
+      "sumDegree": 16
+     }
+    ]
+   }
+  },
+  {
+   "id": "S5",
+   "name": "沿用卡头，地区64",
+   "region": "64",
+   "preferences": {
+    "digits": ["0", "2", "3", "4", "6"],
+    "singleRepeat": false,
+    "straight": false,
+    "palindrome": false,
+    "identical": null,
+    "template": null,
+    "substring": ""
+   },
+   "excluded": ["1", "5", "7", "8", "9"],
+   "degreeCount": 1,
+   "total6": 13520,
+   "total5": 2800,
+   "tail6": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 2811,
+      "tail": "002004",
+      "bestCard": "2233006400002004",
+      "bestTags": "8位全中",
+      "distribution": [{"zero": false, "hits": 1, "degreeSum": 8, "count": 4}, {"zero": true, "hits": 0, "degreeSum": 0, "count": 6}]
+     },
+     {
+      "rank": 1,
+      "tied": 2811,
+      "tail": "002020",
+      "bestCard": "2233006400002020",
+      "bestTags": "8位全中",
+      "distribution": [{"zero": false, "hits": 1, "degreeSum": 8, "count": 4}, {"zero": true, "hits": 0, "degreeSum": 0, "count": 6}]
+     },
+     {
+      "rank": 1,
+      "tied": 2811,
+      "tail": "002024",
+      "bestCard": "2233006406002024",
+      "bestTags": "8位全中",
+      "distribution": [{"zero": false, "hits": 1, "degreeSum": 8, "count": 4}, {"zero": true, "hits": 0, "degreeSum": 0, "count": 6}]
+     }
+    ],
+    "named": [
+     {
+      "rank": 2812,
+      "tied": 4223,
+      "tail": "002002",
+      "bestCard": "2233006402002002",
+      "bestTags": "8位全中",
+      "distribution": [{"zero": false, "hits": 1, "degreeSum": 8, "count": 3}, {"zero": true, "hits": 0, "degreeSum": 0, "count": 7}]
+     }
+    ]
+   },
+   "tail5best": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 598,
+      "tail": "00200",
+      "bestCard": "2233006400300200",
+      "bestTags": "8位全中",
+      "best": {"zero": false, "hits": 1, "degreeSum": 8},
+      "bestCount": 16,
+      "sumHits": 16,
+      "sumDegree": 128
+     },
+     {
+      "rank": 1,
+      "tied": 598,
+      "tail": "00206",
+      "bestCard": "2233006400000206",
+      "bestTags": "8位全中",
+      "best": {"zero": false, "hits": 1, "degreeSum": 8},
+      "bestCount": 16,
+      "sumHits": 16,
+      "sumDegree": 128
+     },
+     {
+      "rank": 1,
+      "tied": 598,
+      "tail": "00226",
+      "bestCard": "2233006400300226",
+      "bestTags": "8位全中",
+      "best": {"zero": false, "hits": 1, "degreeSum": 8},
+      "bestCount": 16,
+      "sumHits": 16,
+      "sumDegree": 128
+     }
+    ],
+    "named": [
+     {
+      "rank": 1,
+      "tied": 598,
+      "tail": "00200",
+      "bestCard": "2233006400300200",
+      "bestTags": "8位全中",
+      "best": {"zero": false, "hits": 1, "degreeSum": 8},
+      "bestCount": 16,
+      "sumHits": 16,
+      "sumDegree": 128
+     }
+    ]
+   },
+   "tail5group": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 598,
+      "tail": "00200",
+      "bestCard": "2233006400300200",
+      "bestTags": "8位全中",
+      "best": {"zero": false, "hits": 1, "degreeSum": 8},
+      "bestCount": 16,
+      "sumHits": 16,
+      "sumDegree": 128
+     },
+     {
+      "rank": 1,
+      "tied": 598,
+      "tail": "00206",
+      "bestCard": "2233006400000206",
+      "bestTags": "8位全中",
+      "best": {"zero": false, "hits": 1, "degreeSum": 8},
+      "bestCount": 16,
+      "sumHits": 16,
+      "sumDegree": 128
+     },
+     {
+      "rank": 1,
+      "tied": 598,
+      "tail": "00226",
+      "bestCard": "2233006400300226",
+      "bestTags": "8位全中",
+      "best": {"zero": false, "hits": 1, "degreeSum": 8},
+      "bestCount": 16,
+      "sumHits": 16,
+      "sumDegree": 128
+     }
+    ],
+    "named": [
+     {
+      "rank": 1,
+      "tied": 598,
+      "tail": "00200",
+      "bestCard": "2233006400300200",
+      "bestTags": "8位全中",
+      "best": {"zero": false, "hits": 1, "degreeSum": 8},
+      "bestCount": 16,
+      "sumHits": 16,
+      "sumDegree": 128
+     }
+    ]
+   }
+  },
+  {
+   "id": "S6",
+   "name": "只选偏好数字6，地区64",
+   "region": "64",
+   "preferences": {"digits": ["6"], "singleRepeat": false, "straight": false, "palindrome": false, "identical": null, "template": null, "substring": ""},
+   "excluded": [],
+   "degreeCount": 1,
+   "total6": 963090,
+   "total5": 97200,
+   "tail6": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 48,
+      "tail": "066166",
+      "bestCard": "2233006466066166",
+      "bestTags": "6位全中",
+      "distribution": [{"zero": false, "hits": 0, "degreeSum": 6, "count": 1}, {"zero": false, "hits": 0, "degreeSum": 4, "count": 9}]
+     },
+     {
+      "rank": 1,
+      "tied": 48,
+      "tail": "166966",
+      "bestCard": "2233006466166966",
+      "bestTags": "6位全中",
+      "distribution": [{"zero": false, "hits": 0, "degreeSum": 6, "count": 1}, {"zero": false, "hits": 0, "degreeSum": 4, "count": 9}]
+     },
+     {
+      "rank": 1,
+      "tied": 48,
+      "tail": "266766",
+      "bestCard": "2233006466266766",
+      "bestTags": "6位全中",
+      "distribution": [{"zero": false, "hits": 0, "degreeSum": 6, "count": 1}, {"zero": false, "hits": 0, "degreeSum": 4, "count": 9}]
+     }
+    ],
+    "named": [{"tail": "666666", "listed": false}]
+   },
+   "tail5best": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 1,
+      "tail": "66866",
+      "bestCard": "2233006466666866",
+      "bestTags": "7位全中",
+      "best": {"zero": false, "hits": 0, "degreeSum": 7},
+      "bestCount": 1,
+      "sumHits": 0,
+      "sumDegree": 430
+     },
+     {
+      "rank": 2,
+      "tied": 8,
+      "tail": "66066",
+      "bestCard": "2233006456666066",
+      "bestTags": "6位全中",
+      "best": {"zero": false, "hits": 0, "degreeSum": 6},
+      "bestCount": 3,
+      "sumHits": 0,
+      "sumDegree": 430
+     },
+     {
+      "rank": 2,
+      "tied": 8,
+      "tail": "66166",
+      "bestCard": "2233006406666166",
+      "bestTags": "6位全中",
+      "best": {"zero": false, "hits": 0, "degreeSum": 6},
+      "bestCount": 3,
+      "sumHits": 0,
+      "sumDegree": 430
+     }
+    ],
+    "named": [
+     {
+      "rank": 1,
+      "tied": 1,
+      "tail": "66866",
+      "bestCard": "2233006466666866",
+      "bestTags": "7位全中",
+      "best": {"zero": false, "hits": 0, "degreeSum": 7},
+      "bestCount": 1,
+      "sumHits": 0,
+      "sumDegree": 430
+     }
+    ]
+   },
+   "tail5group": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 1,
+      "tail": "66866",
+      "bestCard": "2233006466666866",
+      "bestTags": "7位全中",
+      "best": {"zero": false, "hits": 0, "degreeSum": 7},
+      "bestCount": 1,
+      "sumHits": 0,
+      "sumDegree": 430
+     },
+     {
+      "rank": 2,
+      "tied": 8,
+      "tail": "66066",
+      "bestCard": "2233006456666066",
+      "bestTags": "6位全中",
+      "best": {"zero": false, "hits": 0, "degreeSum": 6},
+      "bestCount": 3,
+      "sumHits": 0,
+      "sumDegree": 430
+     },
+     {
+      "rank": 2,
+      "tied": 8,
+      "tail": "66166",
+      "bestCard": "2233006406666166",
+      "bestTags": "6位全中",
+      "best": {"zero": false, "hits": 0, "degreeSum": 6},
+      "bestCount": 3,
+      "sumHits": 0,
+      "sumDegree": 430
+     }
+    ],
+    "named": [
+     {
+      "rank": 1,
+      "tied": 1,
+      "tail": "66866",
+      "bestCard": "2233006466666866",
+      "bestTags": "7位全中",
+      "best": {"zero": false, "hits": 0, "degreeSum": 7},
+      "bestCount": 1,
+      "sumHits": 0,
+      "sumDegree": 430
+     }
+    ]
+   }
+  },
+  {
+   "id": "S7",
+   "name": "顺子+对称回文，地区01",
+   "region": "01",
+   "preferences": {"digits": [], "singleRepeat": false, "straight": true, "palindrome": true, "identical": null, "template": null, "substring": ""},
+   "excluded": [],
+   "degreeCount": 2,
+   "total6": 963090,
+   "total5": 97200,
+   "tail6": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 2,
+      "tail": "210123",
+      "bestCard": "2233000143210123",
+      "bestTags": "顺子5 · 回文7",
+      "distribution": [{"zero": false, "hits": 2, "degreeSum": 12, "count": 1}, {"zero": false, "hits": 2, "degreeSum": 9, "count": 9}]
+     },
+     {
+      "rank": 1,
+      "tied": 2,
+      "tail": "234321",
+      "bestCard": "2233000101234321",
+      "bestTags": "顺子5 · 回文7",
+      "distribution": [{"zero": false, "hits": 2, "degreeSum": 12, "count": 1}, {"zero": false, "hits": 2, "degreeSum": 9, "count": 9}]
+     },
+     {
+      "rank": 3,
+      "tied": 2,
+      "tail": "766789",
+      "bestCard": "2233000198766789",
+      "bestTags": "顺子4 · 回文8",
+      "distribution": [{"zero": false, "hits": 2, "degreeSum": 12, "count": 1}, {"zero": false, "hits": 2, "degreeSum": 8, "count": 9}]
+     }
+    ],
+    "named": [
+     {
+      "rank": 9782,
+      "tied": 540,
+      "tail": "890099",
+      "bestCard": "2233000167890099",
+      "bestTags": "顺子4 · 回文4",
+      "distribution": [{"zero": false, "hits": 2, "degreeSum": 8, "count": 1}, {"zero": false, "hits": 1, "degreeSum": 4, "count": 9}]
+     }
+    ]
+   },
+   "tail5best": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 1,
+      "tail": "34321",
+      "bestCard": "2233000101234321",
+      "bestTags": "顺子5 · 回文7",
+      "best": {"zero": false, "hits": 2, "degreeSum": 12},
+      "bestCount": 1,
+      "sumHits": 113,
+      "sumDegree": 468
+     },
+     {
+      "rank": 2,
+      "tied": 1,
+      "tail": "10123",
+      "bestCard": "2233000143210123",
+      "bestTags": "顺子5 · 回文7",
+      "best": {"zero": false, "hits": 2, "degreeSum": 12},
+      "bestCount": 1,
+      "sumHits": 112,
+      "sumDegree": 464
+     },
+     {
+      "rank": 3,
+      "tied": 1,
+      "tail": "66789",
+      "bestCard": "2233000198766789",
+      "bestTags": "顺子4 · 回文8",
+      "best": {"zero": false, "hits": 2, "degreeSum": 12},
+      "bestCount": 1,
+      "sumHits": 112,
+      "sumDegree": 453
+     }
+    ],
+    "named": []
+   },
+   "tail5group": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 1,
+      "tail": "65456",
+      "bestCard": "2233000154565456",
+      "bestTags": "顺子3 · 回文7",
+      "best": {"zero": false, "hits": 2, "degreeSum": 10},
+      "bestCount": 2,
+      "sumHits": 200,
+      "sumDegree": 814
+     },
+     {
+      "rank": 2,
+      "tied": 2,
+      "tail": "32123",
+      "bestCard": "2233000121232123",
+      "bestTags": "顺子3 · 回文7",
+      "best": {"zero": false, "hits": 2, "degreeSum": 10},
+      "bestCount": 2,
+      "sumHits": 200,
+      "sumDegree": 813
+     },
+     {
+      "rank": 2,
+      "tied": 2,
+      "tail": "45654",
+      "bestCard": "2233000102345654",
+      "bestTags": "顺子5 · 回文5",
+      "best": {"zero": false, "hits": 2, "degreeSum": 10},
+      "bestCount": 2,
+      "sumHits": 200,
+      "sumDegree": 813
+     }
+    ],
+    "named": []
+   }
+  },
+  {
+   "id": "S8",
+   "name": "只选单项重复，地区64",
+   "region": "64",
+   "preferences": {"digits": [], "singleRepeat": true, "straight": false, "palindrome": false, "identical": null, "template": null, "substring": ""},
+   "excluded": [],
+   "degreeCount": 1,
+   "total6": 963090,
+   "total5": 97200,
+   "tail6": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 492,
+      "tail": "001006",
+      "bestCard": "2233006400001006",
+      "bestTags": "6个0",
+      "distribution": [{"zero": false, "hits": 0, "degreeSum": 6, "count": 1}, {"zero": false, "hits": 0, "degreeSum": 4, "count": 9}]
+     },
+     {
+      "rank": 1,
+      "tied": 492,
+      "tail": "001030",
+      "bestCard": "2233006400001030",
+      "bestTags": "6个0",
+      "distribution": [{"zero": false, "hits": 0, "degreeSum": 6, "count": 1}, {"zero": false, "hits": 0, "degreeSum": 4, "count": 9}]
+     },
+     {
+      "rank": 1,
+      "tied": 492,
+      "tail": "001600",
+      "bestCard": "2233006400001600",
+      "bestTags": "6个0",
+      "distribution": [{"zero": false, "hits": 0, "degreeSum": 6, "count": 1}, {"zero": false, "hits": 0, "degreeSum": 4, "count": 9}]
+     }
+    ],
+    "named": []
+   },
+   "tail5best": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 8,
+      "tail": "00800",
+      "bestCard": "2233006400000800",
+      "bestTags": "7个0",
+      "best": {"zero": false, "hits": 0, "degreeSum": 7},
+      "bestCount": 1,
+      "sumHits": 0,
+      "sumDegree": 430
+     },
+     {
+      "rank": 1,
+      "tied": 8,
+      "tail": "11711",
+      "bestCard": "2233006411111711",
+      "bestTags": "7个1",
+      "best": {"zero": false, "hits": 0, "degreeSum": 7},
+      "bestCount": 1,
+      "sumHits": 0,
+      "sumDegree": 430
+     },
+     {
+      "rank": 1,
+      "tied": 8,
+      "tail": "22622",
+      "bestCard": "2233006422222622",
+      "bestTags": "7个2",
+      "best": {"zero": false, "hits": 0, "degreeSum": 7},
+      "bestCount": 1,
+      "sumHits": 0,
+      "sumDegree": 430
+     }
+    ],
+    "named": [
+     {
+      "rank": 1,
+      "tied": 8,
+      "tail": "66866",
+      "bestCard": "2233006466666866",
+      "bestTags": "7个6",
+      "best": {"zero": false, "hits": 0, "degreeSum": 7},
+      "bestCount": 1,
+      "sumHits": 0,
+      "sumDegree": 430
+     }
+    ]
+   },
+   "tail5group": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 8,
+      "tail": "00800",
+      "bestCard": "2233006400000800",
+      "bestTags": "7个0",
+      "best": {"zero": false, "hits": 0, "degreeSum": 7},
+      "bestCount": 1,
+      "sumHits": 0,
+      "sumDegree": 430
+     },
+     {
+      "rank": 1,
+      "tied": 8,
+      "tail": "11711",
+      "bestCard": "2233006411111711",
+      "bestTags": "7个1",
+      "best": {"zero": false, "hits": 0, "degreeSum": 7},
+      "bestCount": 1,
+      "sumHits": 0,
+      "sumDegree": 430
+     },
+     {
+      "rank": 1,
+      "tied": 8,
+      "tail": "22622",
+      "bestCard": "2233006422222622",
+      "bestTags": "7个2",
+      "best": {"zero": false, "hits": 0, "degreeSum": 7},
+      "bestCount": 1,
+      "sumHits": 0,
+      "sumDegree": 430
+     }
+    ],
+    "named": [
+     {
+      "rank": 1,
+      "tied": 8,
+      "tail": "66866",
+      "bestCard": "2233006466666866",
+      "bestTags": "7个6",
+      "best": {"zero": false, "hits": 0, "degreeSum": 7},
+      "bestCount": 1,
+      "sumHits": 0,
+      "sumDegree": 430
+     }
+    ]
+   }
+  },
+  {
+   "id": "S9",
+   "name": "偏好6/8+五连，地区64",
+   "region": "64",
+   "preferences": {"digits": ["6", "8"], "singleRepeat": false, "straight": false, "palindrome": false, "identical": 5, "template": null, "substring": ""},
+   "excluded": [],
+   "degreeCount": 1,
+   "total6": 963090,
+   "total5": 97200,
+   "tail6": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 24,
+      "tail": "668668",
+      "bestCard": "2233006488668668",
+      "bestTags": "8位全中 · 五连无",
+      "distribution": [
+       {"zero": false, "hits": 1, "degreeSum": 8, "count": 1},
+       {"zero": false, "hits": 0, "degreeSum": 7, "count": 2},
+       {"zero": false, "hits": 0, "degreeSum": 6, "count": 7}
+      ]
+     },
+     {
+      "rank": 1,
+      "tied": 24,
+      "tail": "668686",
+      "bestCard": "2233006486668686",
+      "bestTags": "8位全中 · 五连无",
+      "distribution": [
+       {"zero": false, "hits": 1, "degreeSum": 8, "count": 1},
+       {"zero": false, "hits": 0, "degreeSum": 7, "count": 2},
+       {"zero": false, "hits": 0, "degreeSum": 6, "count": 7}
+      ]
+     },
+     {
+      "rank": 1,
+      "tied": 24,
+      "tail": "668688",
+      "bestCard": "2233006468668688",
+      "bestTags": "8位全中 · 五连无",
+      "distribution": [
+       {"zero": false, "hits": 1, "degreeSum": 8, "count": 1},
+       {"zero": false, "hits": 0, "degreeSum": 7, "count": 2},
+       {"zero": false, "hits": 0, "degreeSum": 6, "count": 7}
+      ]
+     }
+    ],
+    "named": []
+   },
+   "tail5best": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 2,
+      "tail": "66866",
+      "bestCard": "2233006466666866",
+      "bestTags": "8位全中 · 五连",
+      "best": {"zero": false, "hits": 2, "degreeSum": 8},
+      "bestCount": 1,
+      "sumHits": 3,
+      "sumDegree": 560
+     },
+     {
+      "rank": 1,
+      "tied": 2,
+      "tail": "88688",
+      "bestCard": "2233006488888688",
+      "bestTags": "8位全中 · 五连",
+      "best": {"zero": false, "hits": 2, "degreeSum": 8},
+      "bestCount": 1,
+      "sumHits": 3,
+      "sumDegree": 560
+     },
+     {
+      "rank": 3,
+      "tied": 10,
+      "tail": "66886",
+      "bestCard": "2233006468866886",
+      "bestTags": "8位全中 · 五连无",
+      "best": {"zero": false, "hits": 1, "degreeSum": 8},
+      "bestCount": 2,
+      "sumHits": 2,
+      "sumDegree": 560
+     }
+    ],
+    "named": [
+     {
+      "rank": 1,
+      "tied": 2,
+      "tail": "66866",
+      "bestCard": "2233006466666866",
+      "bestTags": "8位全中 · 五连",
+      "best": {"zero": false, "hits": 2, "degreeSum": 8},
+      "bestCount": 1,
+      "sumHits": 3,
+      "sumDegree": 560
+     },
+     {
+      "rank": 1,
+      "tied": 2,
+      "tail": "88688",
+      "bestCard": "2233006488888688",
+      "bestTags": "8位全中 · 五连",
+      "best": {"zero": false, "hits": 2, "degreeSum": 8},
+      "bestCount": 1,
+      "sumHits": 3,
+      "sumDegree": 560
+     }
+    ]
+   },
+   "tail5group": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 2,
+      "tail": "66866",
+      "bestCard": "2233006466666866",
+      "bestTags": "8位全中 · 五连",
+      "best": {"zero": false, "hits": 2, "degreeSum": 8},
+      "bestCount": 1,
+      "sumHits": 3,
+      "sumDegree": 560
+     },
+     {
+      "rank": 1,
+      "tied": 2,
+      "tail": "88688",
+      "bestCard": "2233006488888688",
+      "bestTags": "8位全中 · 五连",
+      "best": {"zero": false, "hits": 2, "degreeSum": 8},
+      "bestCount": 1,
+      "sumHits": 3,
+      "sumDegree": 560
+     },
+     {
+      "rank": 3,
+      "tied": 10,
+      "tail": "66886",
+      "bestCard": "2233006468866886",
+      "bestTags": "8位全中 · 五连无",
+      "best": {"zero": false, "hits": 1, "degreeSum": 8},
+      "bestCount": 2,
+      "sumHits": 2,
+      "sumDegree": 560
+     }
+    ],
+    "named": [
+     {
+      "rank": 1,
+      "tied": 2,
+      "tail": "66866",
+      "bestCard": "2233006466666866",
+      "bestTags": "8位全中 · 五连",
+      "best": {"zero": false, "hits": 2, "degreeSum": 8},
+      "bestCount": 1,
+      "sumHits": 3,
+      "sumDegree": 560
+     },
+     {
+      "rank": 1,
+      "tied": 2,
+      "tail": "88688",
+      "bestCard": "2233006488888688",
+      "bestTags": "8位全中 · 五连",
+      "best": {"zero": false, "hits": 2, "degreeSum": 8},
+      "bestCount": 1,
+      "sumHits": 3,
+      "sumDegree": 560
+     }
+    ]
+   }
+  },
+  {
+   "id": "S10",
+   "name": "只填子串8888，地区64",
+   "region": "64",
+   "preferences": {"digits": [], "singleRepeat": false, "straight": false, "palindrome": false, "identical": null, "template": null, "substring": "8888"},
+   "excluded": [],
+   "degreeCount": 0,
+   "total6": 884,
+   "total5": 1775,
+   "tail6": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 884,
+      "tail": "880016",
+      "bestCard": "2233006488880016",
+      "bestTags": "",
+      "distribution": [{"zero": false, "hits": 0, "degreeSum": 0, "count": 1}, {"zero": true, "hits": 0, "degreeSum": 0, "count": 9}]
+     },
+     {
+      "rank": 1,
+      "tied": 884,
+      "tail": "880024",
+      "bestCard": "2233006488880024",
+      "bestTags": "",
+      "distribution": [{"zero": false, "hits": 0, "degreeSum": 0, "count": 1}, {"zero": true, "hits": 0, "degreeSum": 0, "count": 9}]
+     },
+     {
+      "rank": 1,
+      "tied": 884,
+      "tail": "880032",
+      "bestCard": "2233006488880032",
+      "bestTags": "",
+      "distribution": [{"zero": false, "hits": 0, "degreeSum": 0, "count": 1}, {"zero": true, "hits": 0, "degreeSum": 0, "count": 9}]
+     }
+    ],
+    "named": []
+   },
+   "tail5best": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 1775,
+      "tail": "80016",
+      "bestCard": "2233006488880016",
+      "bestTags": "",
+      "best": {"zero": false, "hits": 0, "degreeSum": 0},
+      "bestCount": 1,
+      "sumHits": 0,
+      "sumDegree": 0
+     },
+     {
+      "rank": 1,
+      "tied": 1775,
+      "tail": "80024",
+      "bestCard": "2233006488880024",
+      "bestTags": "",
+      "best": {"zero": false, "hits": 0, "degreeSum": 0},
+      "bestCount": 1,
+      "sumHits": 0,
+      "sumDegree": 0
+     },
+     {
+      "rank": 1,
+      "tied": 1775,
+      "tail": "80032",
+      "bestCard": "2233006488880032",
+      "bestTags": "",
+      "best": {"zero": false, "hits": 0, "degreeSum": 0},
+      "bestCount": 1,
+      "sumHits": 0,
+      "sumDegree": 0
+     }
+    ],
+    "named": []
+   },
+   "tail5group": {
+    "top": [
+     {
+      "rank": 1,
+      "tied": 1775,
+      "tail": "80016",
+      "bestCard": "2233006488880016",
+      "bestTags": "",
+      "best": {"zero": false, "hits": 0, "degreeSum": 0},
+      "bestCount": 1,
+      "sumHits": 0,
+      "sumDegree": 0
+     },
+     {
+      "rank": 1,
+      "tied": 1775,
+      "tail": "80024",
+      "bestCard": "2233006488880024",
+      "bestTags": "",
+      "best": {"zero": false, "hits": 0, "degreeSum": 0},
+      "bestCount": 1,
+      "sumHits": 0,
+      "sumDegree": 0
+     },
+     {
+      "rank": 1,
+      "tied": 1775,
+      "tail": "80032",
+      "bestCard": "2233006488880032",
+      "bestTags": "",
+      "best": {"zero": false, "hits": 0, "degreeSum": 0},
+      "bestCount": 1,
+      "sumHits": 0,
+      "sumDegree": 0
+     }
+    ],
+    "named": []
+   }
+  }
+ ]
+}

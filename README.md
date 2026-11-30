@@ -49,6 +49,7 @@
 │   ├── SPEC.md                     # 产品规格（下一版设计）
 │   ├── ARCHITECTURE.md             # 现状与目标架构
 │   ├── DECISIONS.md                # 决策记录
+│   ├── tasks/                      # 开发任务与验收基准
 │   └── brainstorm-strategy-advisor.md  # 原始设计稿
 ├── AGENTS.md                       # 编码代理指引
 └── README.md
@@ -65,7 +66,7 @@ python3 -m http.server 8080
 单元测试（需要 Node.js）：
 
 ```bash
-node --test tests/card-rules.test.js
+node --test tests/*.test.js
 ```
 
 ## 路线图
@@ -73,6 +74,6 @@ node --test tests/card-rules.test.js
 | 阶段 | 内容 | 状态 |
 |---|---|---|
 | Phase 1 | 策略顾问与推算器 | 已实现 |
-| Phase 1 修订 | 偏好模型、评分、全量计算、两页联动（见 SPEC） | 设计已确认，待实现 |
+| Phase 1 修订 | 偏好模型、评分、全量计算、两页联动（见 SPEC） | 设计已确认，[任务已拆分](docs/tasks/README.md)，待实现 |
 | Phase 2 | 刷号模拟、策略收藏、跨地区对比 | 计划 |
 | Phase 3 | 官方卡面预览与毛玻璃主题 | 计划 |
