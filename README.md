@@ -48,6 +48,8 @@
 ├── docs/
 │   ├── SPEC.md                     # 产品规格（下一版设计）
 │   ├── ARCHITECTURE.md             # 现状与目标架构
+│   ├── DESIGN.md                   # 视觉与界面设计
+│   ├── REGION-CODES.md             # 地区位参考清单
 │   ├── DECISIONS.md                # 决策记录
 │   ├── tasks/                      # 开发任务与验收基准
 │   └── brainstorm-strategy-advisor.md  # 原始设计稿

@@ -10,11 +10,11 @@ T08。
 
 ## 参考
 
-SPEC 全文，重点第 11 节。
+SPEC 全文，重点第 11 节；DESIGN 全文；REGION-CODES。
 
 ## 改动范围
 
-`index.html`、`styles/main.css`、`scripts/app.js`、`scripts/card-rules.js`、`tests/card-rules.test.js`、`README.md`、`AGENTS.md`、`docs/SPEC.md`、`docs/ARCHITECTURE.md`
+`index.html`、`styles/main.css`、`scripts/app.js`、`scripts/card-rules.js`、`tests/card-rules.test.js`、`README.md`、`AGENTS.md`、`docs/SPEC.md`、`docs/DESIGN.md`、`docs/ARCHITECTURE.md`
 
 ## 步骤
 
@@ -31,9 +31,18 @@ SPEC 全文，重点第 11 节。
 
 分组空格应与实际卡号 4-4-4-4 一致，不因派发位长度错位。元素的 `title` 同步更新。
 
-### 地区位标签（B10）
+### 地区位参考清单（B10）
 
-`REGION_PRESETS` 保留现有地区号，标签统一为 `NN（参考）`，删除城市名。保留“以 App 预约页显示为准”的说明，并在两页都能看到。
+以 [REGION-CODES.md](../REGION-CODES.md) 为准。
+
+- 若该文档仍标注“待录入”：保留现有 `REGION_PRESETS` 不动，在实现记录和汇报里说明本步未做。
+- 否则 `REGION_PRESETS` 按表格重建，下拉标签写 `地区码 地区`（如 `01 北京`），不附带其他解释文字。
+
+保留页面上“以 App 预约页显示为准”的说明，并在两页都能看到。
+
+### 测试示例地区位
+
+把 `tests/card-rules.test.js` 里仍使用其他地区位的用例改为 `01`，号码事实按新地区位重新验算。不能为此删用例或放宽断言；某条事实在 `01` 下无法成立时保留原用例并记入实现记录。
 
 ### 文案
 
@@ -41,7 +50,7 @@ SPEC 全文，重点第 11 节。
 - 页头徽章“Luhn (MOD 10) 策略引擎”保留。
 - 顾问页地区位说明：`按您的地区位对全部合法尾号计算第 9–16 位的实际号码。`
 - 页尾三张卡片、声明文字与实现一致（3 连固定、顺子默认不限、规则只查自选尾号）。“策略评分”措辞改为“偏好排名”。
-- 全页搜索并修正：“综合分”“命中率”“跨界顺子”“偏好密度”“Top N”。
+- 全页搜索并修正：“综合分”“命中率”“跨界顺子”（预设名）“吉利连号”“偏好密度”“全中”“Top N”。
 
 ### 清理
 
@@ -52,6 +61,7 @@ SPEC 全文，重点第 11 节。
 - `README.md`：功能说明改为实现后的行为；项目结构、测试命令（`node --test tests/*.test.js`）、路线图状态更新；删去“尚未实现”。
 - `AGENTS.md`：删去“尚未实现”和任务指引；更新模块表与命令。
 - `docs/SPEC.md`：第 0 节实现状态改为已实现并写代码基线提交号；删除 **【现状】** 标记和描述旧行为的文字；第 11 节改为“已修复”记录。**不改任何目标行为。**
+- `docs/DESIGN.md`：去掉“尚未实现”和〔新增〕标记，按实际界面核对。
 - `docs/ARCHITECTURE.md`：第 1–6 节按实际代码重写；第 8–13 节改为现状描述或删除与现状重复的内容；写入 T04 实测性能。
 - `docs/tasks/` 保留，状态表全部更新。
 

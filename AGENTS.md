@@ -11,6 +11,8 @@
 | 文档 | 内容 |
 |---|---|
 | [docs/SPEC.md](docs/SPEC.md) | 产品行为的**唯一依据** |
+| [docs/DESIGN.md](docs/DESIGN.md) | 视觉与界面设计；改界面前必读 |
+| [docs/REGION-CODES.md](docs/REGION-CODES.md) | 地区位参考清单的来源与内容 |
 | [docs/tasks/README.md](docs/tasks/README.md) | **开发任务与执行流程**；做开发时从这里开始 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 现状代码与目标架构 |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | 决策原因与已废弃方案 |
@@ -40,13 +42,13 @@ node --test tests/*.test.js
 - 中行尾号规则只作用于自选尾号；偏好评分作用于第 9–16 位。
 - 预设和偏好操作不得修改中行规则。
 - 全部本地计算，不发任何网络请求，不上传输入。
-- 卡号分段配色含义固定。
+- 卡号分段配色含义固定；唯一例外是推算页含排除数字的号码整号显示为灰色。
+- 系统不自动取消任何偏好模式；只有偏好数字与排除数字互相覆盖。
 
 ## 工作方式
 
 - 开发按 [docs/tasks/README.md](docs/tasks/README.md) 的流程逐个任务进行，在功能分支上提交，不直接合并到 `main`。
-
-- SPEC 中标有 **【建议】** 的项默认按此实现；确需调整时改动后更新文档。
 - 改行为时同步更新 SPEC / ARCHITECTURE / README 和测试。
 - 文档与示例里的卡号、命中数必须用代码验算过。
+- 文档与测试示例统一使用北京的地区位 `01`，不用其他地区作例子。
 - 不要恢复 DECISIONS 第 2 节中废弃的方案。

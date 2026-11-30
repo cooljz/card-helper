@@ -10,7 +10,7 @@ T05。
 
 ## 参考
 
-SPEC 3、4、5、8；ARCHITECTURE 3、4。
+SPEC 3、4、5、8；DESIGN 2、6.2；DECISIONS D11、D32、D33；ARCHITECTURE 3、4。
 
 ## 改动范围
 
@@ -20,13 +20,14 @@ SPEC 3、4、5、8；ARCHITECTURE 3、4。
 
 | 元素 | 要求 |
 |---|---|
-| 预设按钮 | 保留四个 `data-preset`；`straight` 的文字改为“📈 顺子”。高亮由 `activePreset(state)` 决定 |
+| 预设按钮 | 三个，按顺序：`lucky86`“🍀 吉利86”、`geek01`“💻 0/1 极客复合”、`sub520`“💝 520 纪念子串”；删除 `lucky67`、`straight`。高亮由 `activePreset(state)` 决定 |
 | `#advisorRegionInput`、下拉 | 保留 |
-| 数字区标题 | “1. 你偏爱哪些数字？（左键偏好，右键或长按排除）” |
+| 数字区标题 | “1. 你偏爱哪些数字？” |
 | `#cardHeadBtn` | 新增“沿用卡头”按钮，放在数字区；生效时带 `active`、`aria-pressed="true"` |
-| `#digitPicker .digit-btn` | 偏好带 `active`；排除带 `excluded`（划线或 `×`，与偏好明显区分）。`aria-label` 写明状态 |
+| `#digitPicker .digit-btn` | 偏好带 `active`；排除带 `excluded`（灰色实底，样式见 DESIGN 6.2，**不加划线或 `×`**）。`aria-label` 写明状态 |
 | `#clearDigitsBtn` | 保留，只清偏好数字 |
-| 数字区说明 | “选中的数字在后 8 位出现越多排名越靠前；右键或长按排除数字。” |
+| 数字区说明 | “单击偏好 · 双击排除 · 右键或长按取消。偏好数字在后 8 位出现越多排名越靠前。” |
+| `styles/main.css` 变量 | 增加 `--excluded: #64748b`、`--excluded-bg: #e2e8f0` |
 | `#patSingleRepeat` | 新增“单项重复” |
 | `#patIdentical`、`#patIdenticalLen` | 文字“连号”；选项 3、4、5：三连及以上、四连及以上、五连及以上 |
 | `#patTemplate`、`#patTemplateType`、`#patTemplateInput` | “组合重复”。下拉为 `TEMPLATES` 八项加 `custom`（自定义）；仅选自定义时显示输入框（`maxlength=8`）和提示 `#patTemplateHint` |
@@ -49,9 +50,10 @@ SPEC 3、4、5、8；ARCHITECTURE 3、4。
 
 | 操作 | 动作 |
 |---|---|
-| 数字左键 | `toggleDigit` |
-| 数字右键（`contextmenu`，阻止默认菜单） | `toggleExcluded` |
-| 数字长按 500 ms（触摸、手写笔） | `toggleExcluded` |
+| 数字单击 | `preferDigit` |
+| 数字双击（同一按钮两次点击间隔 ≤ 400 毫秒） | 第二下 `excludeDigit` |
+| 数字右键（`contextmenu`，阻止默认菜单） | `resetDigit` |
+| 数字长按 500 毫秒（触摸、手写笔） | `resetDigit` |
 | 复选框开关 | 对应 `setFlag` / `setIdentical` / `setTemplate` / `setSubstring`；复选框的勾选状态始终由状态决定 |
 | 连号长度下拉 | 勾选时 `setIdentical`；未勾选时改下拉即勾选 |
 | 模板下拉 | 选常用模板即 `setTemplate`（并勾选）；选“自定义”显示输入框，输入合法前不改状态 |
@@ -59,9 +61,15 @@ SPEC 3、4、5、8；ARCHITECTURE 3、4。
 | 子串输入 | 只留数字；停止输入 1 秒或失焦时 `setSubstring`（并勾选）。取消勾选时 `setSubstring('')`，输入框文字保留，重新勾选时再应用 |
 | 预设、沿用卡头、清空数字 | `applyPreset`、`toggleCardHead`、`clearDigits` |
 
-长按实现要点：Android 长按同时会触发 `contextmenu`，且抬手后会有 `click`。一次长按只能切换一次：记录最近一次 `pointerType`，触摸时由计时器处理、忽略 `contextmenu`，并吞掉随后的 `click`；移动超过 10 px、`pointercancel`、提前抬手时取消计时。样式上给数字按钮禁用文本选择和 iOS 长按菜单（`user-select: none; -webkit-touch-callout: none`）。
+任何控件都不得为了消除冲突而改动其他偏好。
 
-重绘控件时，不要覆盖正在输入、尚未提交的输入框。预设或冲突处理改变了子串 / 模板时，要同步到输入框并取消其待提交计时。
+**双击**：不依赖原生 `dblclick`（手机上不可靠）。在 `click` 里记录按钮和时间：若与上一次是同一按钮且间隔 ≤ 400 毫秒，派发 `excludeDigit` 并清掉记录；否则派发 `preferDigit` 并记录。重绘时只改类名，不重建按钮。
+
+**长按与右键**：Android 长按同时会触发 `contextmenu`，抬手后还会有 `click`。一次长按只能处理一次：记录最近一次 `pointerType`（键盘操作时重置），触摸时由计时器处理、忽略 `contextmenu`，并吞掉随后的 `click`（不计入双击记录）；移动超过 10 px、`pointercancel`、提前抬手时取消计时。
+
+数字按钮样式加 `user-select: none; -webkit-touch-callout: none; touch-action: manipulation`。
+
+重绘控件时，不要覆盖正在输入、尚未提交的输入框。预设改变了子串 / 模板时，要同步到输入框并取消其待提交计时。
 
 ### 计算
 
@@ -70,6 +78,7 @@ refreshAdvisor():
   若当前不在顾问页：什么都不做
   若地区位不足 2 位：scheduler.request(null)，提示“请输入 2 位地区位”
   否则若没有偏好：scheduler.request(null)，提示“请先选择偏好（偏好数字、排列模式或必含子串）”
+  否则若 findConflicts(preferences, excluded) 非空：scheduler.request(null)，提示“无可用组合，请更改偏好”
   否则：scheduler.request({ region, preferences, excluded, rules })
 ```
 
@@ -84,6 +93,7 @@ refreshAdvisor():
 - `provisional`：列表上方标“临时排名”和百分比；`finalReady` 或当前列表有更新时显示一个按钮调用 `applyLatest()`。
 - 列表每行：`#名次`、尾号、最佳号码（沿用 `buildSegmentedCardCell`，派发位长度 = 8 − 尾号长度）。5 位子标签按 `state.sort5` 取列表。
 - 卡面预览取当前列表第一项。
+- 提示文字显示在 `#advisorEmptyState`，此时列表和卡面预览清空。
 - 删除 `app.js` 里的 `PRESETS`、`applyPreset`、`getSelectedDigits`、`runAdvisor`、`formatPoolSummary` 和旧结果渲染。`card-rules.js` 里的旧推荐函数本任务不删。
 
 ## 验收
@@ -97,19 +107,21 @@ grep -nE "recommendStrategies|patDensity|runAdvisor" scripts/app.js index.html  
 
 | # | 操作 | 期望 |
 |---|---|---|
-| 1 | 清空存储后打开 | 0/1 预设高亮，地区位 01；6 位第 1 为 `001010`（`2233 0001 0000 1010`），5 位第 1 为 `00101` |
-| 2 | 地区位 64，偏好只留 6、8，四连 + `ABAB` | 6 位第 1 为 `668686` |
-| 3 | 右键偏好中的 6 | 6 变为排除样式；再右键解除，且 6 不恢复为偏好 |
-| 4 | 触摸长按某数字（手机模拟） | 只切换一次排除，页面不弹系统菜单 |
-| 5 | 点“沿用卡头”（地区位 64） | 偏好 0、2、3、4、6，排除 1、5、7、8、9；改地区位为 01 后随之更新 |
-| 6 | 依次选连号、回文，再选 `ABCDABCD` | 前两者被取消勾选 |
-| 7 | 子串输入 `88`，等 1 秒 | `ABCDABCD` 被取消 |
-| 8 | 刷新页面 | 偏好、排除、地区位恢复；规则设置回默认 |
-| 9 | 清掉所有偏好 | 出现“请先选择偏好…”，不计算 |
-| 10 | 地区位删到 1 位 | 出现“请输入 2 位地区位” |
-| 11 | 1 秒内连续点 5 个数字 | 只启动一次计算 |
-| 12 | 计算进行中点击其他控件 | 立即响应 |
-| 13 | 点任一预设 | 规则面板的值不变 |
+| 1 | 清空存储后打开 | “吉利86”高亮（偏好 6、8，四连），地区位 01；6 位第 1 为 `668686`（`2233 0001 6666 8686`），5 位第 1 为 `66868` |
+| 2 | 点“0/1 极客复合” | 6 位第 1 为 `001010`（`2233 0001 0000 1010`），5 位第 1 为 `00101` |
+| 3 | 单击未选的 `2`；双击偏好中的 `0`；右键 `0`；右键 `1` | `2` 变偏好；`0` 变灰色排除；`0` 变未选且不恢复偏好；`1` 变未选 |
+| 4 | 双击未选的数字，再单击它 | 先变排除，再变偏好 |
+| 5 | 手机模拟：长按偏好和排除状态的数字；快速点两下 | 长按只取消一次，不弹系统菜单；双击变排除，页面不缩放 |
+| 6 | 点“沿用卡头”（地区位 01），再把地区位改为 00 | 先偏好 0、1、2、3，排除 4–9；改后偏好 0、2、3，排除 1、4–9 |
+| 7 | 清空存储后勾选回文（连号默认已勾选），再选 `ABCDABCD` | 连号、回文、组合重复都保持勾选，显示“无可用组合，请更改偏好”，不计算；取消 `ABCDABCD` 后恢复结果 |
+| 8 | 清空存储后子串输入 `520`，等结果出现再双击 `2` | 子串与排除都保留，显示“无可用组合，请更改偏好” |
+| 9 | 刷新页面 | 偏好、排除、地区位恢复；规则设置回默认 |
+| 10 | 在存储里写入 `{"v":2}` 后刷新 | 回到首次打开状态，控制台无错误 |
+| 11 | 清掉所有偏好 | 出现“请先选择偏好…”，不计算 |
+| 12 | 地区位删到 1 位 | 出现“请输入 2 位地区位” |
+| 13 | 1 秒内连续点 5 个数字 | 只启动一次计算 |
+| 14 | 计算进行中点击其他控件 | 立即响应 |
+| 15 | 点任一预设 | 规则面板的值不变 |
 
 推算页行为本任务应与之前一致。
 
@@ -121,7 +133,7 @@ grep -nE "recommendStrategies|patDensity|runAdvisor" scripts/app.js index.html  
 
 - [ ] 代码改动
 - [ ] 测试通过
-- [ ] 浏览器验收 1–13
+- [ ] 浏览器验收 1–15
 - [ ] 状态表已更新
 
 ## 实现记录

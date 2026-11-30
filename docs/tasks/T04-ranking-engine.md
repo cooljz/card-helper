@@ -27,7 +27,7 @@ api.factory = factory;
 
 ```js
 const job = BocRanking.createJob({
-  region: '64',                 // 恰好 2 位数字，否则抛错
+  region: '01',                 // 恰好 2 位数字，否则抛错
   preferences,                  // 见 T02
   excluded: [],
   rules: { forbidSequential: false, minSequentialRun: 4 },
@@ -58,13 +58,13 @@ job.results(limit);             // 当前结果，可在任意时刻调用
 
 ```js
 {
-  rank: 1, tied: 10, tail: '886868', cardCount: 10,
-  bestCard: '2233006468886868',            // 同为最佳时取派发位最小者
-  best: { zero: false, hits: 2, degreeSum: 8 },
+  rank: 1, tied: 1, tail: '668686', cardCount: 10,
+  bestCard: '2233000166668686',            // 同为最佳时取派发位最小者
+  best: { zero: false, hits: 3, degreeSum: 8 },
   bestCount: 1,                            // 与最佳同分的号码数
-  sumHits: 11, sumDegree: 61,              // 全组合计，零分号码计 0
+  sumHits: 12, sumDegree: 64,              // 全组合计，零分号码计 0
   distribution: [                          // 仅 6 位：按得分从高到低
-    { zero: false, hits: 2, degreeSum: 8, count: 1 },
+    { zero: false, hits: 3, degreeSum: 8, count: 1 },
   ],
 }
 ```
@@ -126,7 +126,7 @@ for d9 in 0..9:
 `tests/bench-ranking.js`（不是 `.test.js`，不进测试命令）依次对 `ranking.json` 的 S1、S2、S7、S8 以及下面的重负载场景做完整计算，打印每个场景的计算耗时和 `results(20)` 耗时：
 
 ```js
-{ region: '64', preferences: { digits: ['0','1','2','3','5','6','7','8','9'],
+{ region: '01', preferences: { digits: ['0','1','2','3','5','6','7','8','9'],
   singleRepeat: true, straight: true, palindrome: true, identical: 4, template: 'ABAB', substring: '' },
   excluded: [] }
 ```
@@ -135,14 +135,14 @@ for d9 in 0..9:
 
 ## 测试
 
-1. [fixtures/ranking.json](fixtures/ranking.json) 全部 10 个场景。对每个场景完整计算后取 `results(20000)`（足以覆盖基准里最靠后的指定尾号）：
+1. [fixtures/ranking.json](fixtures/ranking.json) 全部 11 个场景。对每个场景完整计算后取 `results(20000)`（足以覆盖基准里最靠后的指定尾号）：
    - `degreeCount`、`total6`、`total5`、`templateMatched`（基准里没有该字段时应为 `null`）。
    - `tail6.top`、`tail5best.top`、`tail5group.top` 与返回的前几项逐字段一致（只比较基准里出现的字段）。
    - `named` 里的尾号：按 `tail` 查找后比较；`{ "listed": false }` 表示列表中不存在。
    - `bestTags` 用 `BocScoring.scoreCard(bestCard, …).tags.join(' · ')` 核对。
    - 场景之间复用计算结果，避免重复计算。
-2. S1 中 `best.hits >= 2` 的尾号数：6 位 246，5 位 334。
-3. 中行规则：偏好只选数字 `6`、地区位 `64`——禁 4 位顺子时 `total6 = 959158`、`total5 = 96932`；禁 3 位顺子时 `904728`、`92728`。
+2. S1 中 `best.hits >= 2` 的尾号数：6 位 245，5 位 333。
+3. 中行规则：偏好只选数字 `6`、地区位 `01`——禁 4 位顺子时 `total6 = 959158`、`total5 = 96932`；禁 3 位顺子时 `904728`、`92728`。
 4. 分步一致：S4 用 `step(777)` 循环与一次 `step(100000)` 结果深度相等。
 5. 临时结果：只 `step(5000)` 后，所有 5 位尾号数值都 < 5000，`items.length <= limit`，名次从 1 开始且并列规则成立。
 6. 抽查一致性：S1 的前 3 名，用 `BocCardRules.generateCandidates` 生成号码、`scoreCard` 逐个评分，聚合结果与 `distribution`、`bestCount`、`sumHits`、`sumDegree` 一致。
