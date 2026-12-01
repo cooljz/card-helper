@@ -241,26 +241,14 @@
         <details class="rules-config">
           <summary>中行自定义尾号拦截规则设置</summary>
           <div class="rules-grid">
-            <label class="checkbox-row">
-              <input type="checkbox" id="ruleIdentical" checked />
-              <span>禁止 3 个及以上连续相同数字（如 <code>000</code>、<code>888</code>）</span>
-            </label>
+            <p class="rule-note">固定规则：自选尾号不能出现 3 个及以上连续相同数字（如 <code>000</code>、<code>888</code>）。</p>
 
             <div class="select-row">
               <label for="ruleSequentialSelect">顺子号（连续递增/递减）限制（可选）：</label>
               <select id="ruleSequentialSelect">
                 <option value="3">禁止 3 位及以上顺子（如 123、321）</option>
-                <option value="4" selected>仅禁止 4 位及以上顺子（如 1234、4321）</option>
-                <option value="0">不限制顺子</option>
-              </select>
-            </div>
-
-            <div class="select-row">
-              <label for="ruleScopeSelect">规则检测范围：</label>
-              <select id="ruleScopeSelect">
-                <option value="tail-only" selected>仅检测用户自选尾号部分（推荐，与实际选号规则一致）</option>
-                <option value="tail-and-assigned">第 9–16 位（含系统派发位与尾号衔接，严格过滤）</option>
-                <option value="from-region">第 7–16 位（含地区位边界，最严格）</option>
+                <option value="4">仅禁止 4 位及以上顺子（如 1234、4321）</option>
+                <option value="0" selected>不限制顺子</option>
               </select>
             </div>
 
@@ -270,7 +258,7 @@
             </label>
 
             <label class="checkbox-row">
-              <input type="checkbox" id="showOnlyCompliant" />
+              <input type="checkbox" id="showOnlyCompliant" checked />
               <span>仅显示完全合规的卡号（推算表取消勾选可查看拦截原因）</span>
             </label>
           </div>
@@ -395,7 +383,7 @@
           <h3>2. 自选段拦截规则</h3>
           <ul>
             <li><strong>禁止连续 3 个及以上相同数字</strong>：仅作用于自选输入段（允许 <code>00</code>、<code>66</code>、<code>77</code> 成对出现）。</li>
-            <li><strong>顺子号限制</strong>：部分地区或批次可能限制 3 位或 4 位顺子，可在左侧规则设置中调整。</li>
+            <li><strong>顺子号限制</strong>：中行默认不限制顺子；如遇限制可在规则面板调整。</li>
             <li><strong>为什么依赖地区位</strong>：不同地区位下 Luhn 合法的派发位集合不同，直接决定能否跨界凑出 <code>7777</code> 或 <code>0000</code>。</li>
           </ul>
         </article>

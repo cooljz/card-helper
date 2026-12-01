@@ -75,11 +75,14 @@ grep -rnE "ruleScope|ruleIdentical|forbidConsecutiveIdentical|seqRule" scripts i
 
 ## 完成清单
 
-- [ ] 代码改动
-- [ ] 测试通过
-- [ ] 浏览器验收
-- [ ] 状态表已更新
+- [x] 代码改动
+- [x] 测试通过
+- [x] 浏览器验收
+- [x] 状态表已更新
 
 ## 实现记录
 
-（实现者填写）
+- 分支：按仓库所有者要求另用 `feat/v2-claude`（`feat/v2` 被其他测试代理占用，本实现未查看也未改动它）。
+- 按步骤 1–13 实现。3 连阈值为 `card-rules.js` 内常量 `MIN_IDENTICAL_RUN`。空状态文字通过 `#emptyState p` 每次渲染时设置。
+- `getRuleOptions()` 在下拉为 0 时返回 `minSequentialRun: 4`。
+- 验证：`node --test tests/*.test.js` 19 项通过；grep 无输出；Playwright（Chromium，`file://`）逐条跑过验收表 5 项，控制台无错误。
