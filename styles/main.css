@@ -948,13 +948,14 @@ select:focus {
   color: var(--text);
 }
 
-.score-badge {
+.tie-badge {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   padding: 3px 9px;
   border-radius: 999px;
-  background: var(--success-bg);
-  color: var(--success);
+  background: var(--excluded-bg);
+  color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .strategy-showcase {
@@ -993,9 +994,67 @@ select:focus {
 }
 
 .strategy-summary {
+  font-family: var(--font-mono);
   font-size: 12.5px;
   color: var(--text-muted);
   margin-bottom: 10px;
+  overflow-wrap: anywhere;
+}
+
+/* Keep each "score ×count" entry on one line; wrap between entries. */
+.strategy-summary span {
+  display: inline-block;
+  white-space: pre;
+}
+
+.sort-toggle {
+  display: inline-flex;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.sort-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  border-radius: var(--radius-sm);
+  padding: 4px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sort-btn.active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+
+.advisor-banner {
+  margin: 0 0 12px;
+}
+
+.list-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.list-footer select {
+  width: auto;
+  font-size: 13px;
+  padding: 5px 8px;
+}
+
+button:disabled,
+select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .strategy-actions {

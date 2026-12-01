@@ -56,6 +56,12 @@
     advisorProgressText: document.getElementById('advisorProgressText'),
     advisorUpdateBtn: document.getElementById('advisorUpdateBtn'),
     advisorList: document.getElementById('advisorList'),
+    sort5Toggle: document.getElementById('sort5Toggle'),
+    sortButtons: document.querySelectorAll('#sort5Toggle .sort-btn'),
+    advisorBanner: document.getElementById('advisorBanner'),
+    advisorMore: document.getElementById('advisorMore'),
+    advisorLimitSelect: document.getElementById('advisorLimitSelect'),
+    advisorLoadMoreBtn: document.getElementById('advisorLoadMoreBtn'),
     advisorEmptyState: document.getElementById('advisorEmptyState'),
     advisorEmptyText: document.querySelector('#advisorEmptyState p'),
     generatorOnly: document.querySelectorAll('.generator-only'),
@@ -96,6 +102,7 @@
   let advisorView = null;
   let advisorNotice = null; // why nothing is being computed
   let runInput = null; // copy of the input behind the current advisor results
+  let runSatisfiable = true;
   let renderedList = null; // what the advisor list currently shows
   let lastGenerationResult = null;
   let toastTimer = null;
@@ -147,8 +154,11 @@
 
   // The only way state changes.
   function dispatch(action) {
+    const identicalBefore = state.preferences.identical;
     state = Preferences.reduce(state, action);
     saveState();
+    // A 5-in-a-row target only exists for 5-digit tails; switch once when chosen.
+    if (state.preferences.identical === 5 && identicalBefore !== 5) setSubTab('tail5');
     renderControls();
     if (activeTab === 'advisor') refreshAdvisor();
     else renderGeneratorTab();
@@ -614,6 +624,7 @@
           rules: { forbidSequential, minSequentialRun },
         })
       );
+      runSatisfiable = Preferences.isSatisfiable(runInput.preferences);
       scheduler.request(runInput);
     }
     renderAdvisor();
@@ -625,8 +636,8 @@
   }
 
   function advisorItems() {
-    if (advisorNotice || !advisorView || !advisorView.results) return [];
-    return advisorView.results[currentListKey()].items;
+    const shown = renderedList && renderedList.results;
+    return shown ? shown[renderedList.key].items : [];
   }
 
   function percentDone() {
@@ -646,58 +657,178 @@
     }
   }
 
-  function buildResultRow(item, index) {
+  // Everything on a card comes from the input that started its computation.
+  function buildResultCard(item, index, key, degreeCount) {
+    const { preferences, excluded, region } = runInput;
     const card = document.createElement('article');
     card.className = 'strategy-card' + (index === 0 ? ' is-top' : '');
 
     const head = document.createElement('div');
-    head.className = 'strategy-rank-tail';
-    head.append(
+    head.className = 'strategy-card-head';
+    const title = document.createElement('div');
+    title.className = 'strategy-rank-tail';
+    title.append(
       createSegmentNode(`#${item.rank}`, 'rank-badge'),
       createSegmentNode(item.tail, 'strategy-tail-code')
     );
+    head.appendChild(title);
+    if (item.tied > 1) head.appendChild(createSegmentNode(`同分 ${item.tied} 个`, 'tie-badge'));
 
     const showcase = document.createElement('div');
     showcase.className = 'strategy-showcase';
-    showcase.appendChild(buildSegmentedCardCell(item.bestCard, 8 - item.tail.length));
-
+    showcase.append(
+      createSegmentNode('★ 本组最佳 →', 'showcase-label'),
+      buildSegmentedCardCell(item.bestCard, 8 - item.tail.length)
+    );
     card.append(head, showcase);
+
+    const tags = Scoring.scoreCard(item.bestCard, preferences, excluded).tags;
+    if (tags.length > 0) {
+      const row = document.createElement('div');
+      row.className = 'highlight-tags';
+      tags.forEach((tag, i) => {
+        if (i > 0) row.appendChild(document.createTextNode(' '));
+        row.appendChild(createSegmentNode(tag, 'highlight-tag'));
+      });
+      card.appendChild(row);
+    }
+
+    const compact = (score) => Scoring.formatScore(score, degreeCount, { compact: true });
+    let parts;
+    if (key === 'tail6') {
+      parts = item.distribution.map((entry) => `${compact(entry)} ×${entry.count}`);
+    } else {
+      const best = `最佳 ${compact(item.best)} ×${item.bestCount}`;
+      let mean = `整组均值 ${(item.sumHits / item.cardCount).toFixed(2)}项`;
+      const percent = Scoring.formatPercent(item.sumDegree, degreeCount * item.cardCount);
+      if (percent !== null) mean += ` · ${percent}%`;
+      parts = key === 'tail5group' ? [mean, best] : [best, mean];
+    }
+    const summary = document.createElement('div');
+    summary.className = 'strategy-summary';
+    parts.forEach((part, i) => {
+      if (i > 0) summary.appendChild(document.createTextNode(' ｜ '));
+      summary.appendChild(createSegmentNode(part, 'summary-part'));
+    });
+
+    const actions = document.createElement('div');
+    actions.className = 'strategy-actions';
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'btn-secondary btn-copy-tail';
+    copy.textContent = '复制号码';
+    copy.addEventListener('click', () => copyText(item.tail, `尾号 ${item.tail}`));
+    const view = document.createElement('button');
+    view.type = 'button';
+    view.className = 'btn-primary-soft btn-view-all';
+    view.textContent = `查看全部 ${item.cardCount} 个 →`;
+    view.addEventListener('click', () => {
+      els.tailInput.value = item.tail;
+      dispatch({ type: 'setRegion', region });
+      switchTab('generator');
+    });
+    actions.append(copy, view);
+
+    card.append(summary, actions);
     return card;
+  }
+
+  // What the result area should say for the current view, first matching rule first.
+  function describeAdvisor() {
+    const view = advisorView;
+    const out = { empty: advisorNotice, banner: null, results: null };
+    if (advisorNotice || !view || !runInput) return out;
+    if (view.error) {
+      out.banner = `计算失败：${view.error}`;
+      return out;
+    }
+    if (activeSubTab === 'tail6' && runInput.preferences.identical === 5) {
+      out.empty = '五连需使用 5 位尾号';
+      return out;
+    }
+    const computing = `计算中…（${percentDone()}%）`;
+    const results = view.results;
+    if (!results) {
+      out.empty = computing;
+      return out;
+    }
+    const list = results[currentListKey()];
+    if (view.phase === 'final' && list.total === 0) {
+      out.empty = '无可用组合，请更改偏好';
+      return out;
+    }
+    out.results = results;
+    if (list.items.length === 0) out.empty = computing;
+    if (!runSatisfiable) {
+      out.banner = '所选偏好两两不冲突，但无法同时满足，请更改偏好';
+    } else if (view.phase === 'final' && results.templateMatched === false) {
+      out.banner =
+        runInput.excluded.length > 0 ? '无可用组合，请更改偏好' : '当前地区位无可用组合';
+    }
+    return out;
   }
 
   function renderAdvisor() {
     buildStrategyTip();
     const view = advisorView;
-    const provisional = !advisorNotice && view && view.phase === 'provisional';
+    const key = currentListKey();
+    const { empty, banner, results } = describeAdvisor();
 
-    let message = advisorNotice;
-    if (!message && view) {
-      if (view.error) message = `计算失败：${view.error}`;
-      else if (view.phase === 'waiting' || view.phase === 'computing') {
-        message = `计算中…（${percentDone()}%）`;
-      }
+    els.sort5Toggle.hidden = activeSubTab !== 'tail5';
+    els.sortButtons.forEach((btn) => {
+      const active = btn.dataset.sort === state.sort5;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+
+    els.advisorBanner.hidden = !banner;
+    if (els.advisorBanner.textContent !== (banner || '')) {
+      els.advisorBanner.textContent = banner || '';
     }
+    els.advisorEmptyState.hidden = !empty;
+    els.advisorEmptyText.textContent = empty || '';
 
+    const provisional = Boolean(results) && view.phase === 'provisional';
     els.advisorProvisional.hidden = !provisional;
     if (provisional) {
       els.advisorProgressText.textContent = `临时排名 · 已完成 ${percentDone()}%`;
-      const updated = view.updateAvailable[currentListKey()];
-      els.advisorUpdateBtn.hidden = !(view.finalReady || updated);
+      els.advisorUpdateBtn.hidden = !(view.finalReady || view.updateAvailable[key]);
       els.advisorUpdateBtn.textContent = view.finalReady
         ? '最终排名已就绪，点击更新'
         : '有更高排名结果，点击更新';
     }
 
-    els.advisorEmptyState.hidden = !message;
-    els.advisorEmptyText.textContent = message || '';
+    const list = results && results[key];
+    const poolLabel = activeSubTab === 'tail6' ? '6位精准（10个/组）' : '5位广域（100个/组）';
+    els.advisorSubtitle.textContent = list
+      ? `地区位 ${runInput.region} · ${poolLabel} · 共 ${list.total} 个尾号参与排名`
+      : '';
 
-    const results = message ? null : view && view.results;
-    const key = currentListKey();
+    els.advisorMore.hidden = !list || list.items.length === 0;
+    if (list) {
+      const ready = view.phase === 'final' && !view.pageBusy;
+      els.advisorLimitSelect.disabled = !ready;
+      els.advisorLoadMoreBtn.disabled = !ready;
+      els.advisorLoadMoreBtn.hidden = list.items.length >= list.total;
+      const limit = String(view.limit);
+      if (Array.from(els.advisorLimitSelect.options).some((o) => o.value === limit)) {
+        els.advisorLimitSelect.value = limit;
+      }
+    }
+
     // Redraw only when the shown data changes, never for progress updates.
     if (!renderedList || renderedList.results !== results || renderedList.key !== key) {
+      // Paging keeps the scroll position; a different list starts at the top.
+      const keepScroll = renderedList && renderedList.key === key && renderedList.results;
+      const scrollTop = keepScroll ? els.advisorList.scrollTop : 0;
       renderedList = { results, key };
       els.advisorList.textContent = '';
-      els.advisorList.append(...(results ? results[key].items.map(buildResultRow) : []));
+      if (list) {
+        els.advisorList.append(
+          ...list.items.map((item, i) => buildResultCard(item, i, key, results.degreeCount))
+        );
+      }
+      els.advisorList.scrollTop = scrollTop;
     }
     if (activeTab === 'advisor') updateCardPreview();
   }
@@ -910,13 +1041,17 @@
     else renderGeneratorTab();
   }
 
-  function switchSubTab(subTab) {
+  function setSubTab(subTab) {
     activeSubTab = subTab;
     const isTail6 = subTab === 'tail6';
     els.subTabTail6.classList.toggle('active', isTail6);
     els.subTabTail5.classList.toggle('active', !isTail6);
     els.subTabTail6.setAttribute('aria-selected', String(isTail6));
     els.subTabTail5.setAttribute('aria-selected', String(!isTail6));
+  }
+
+  function switchSubTab(subTab) {
+    setSubTab(subTab);
     renderAdvisor();
   }
 
@@ -939,6 +1074,15 @@
 
     bindPreferenceControls();
     els.advisorUpdateBtn.addEventListener('click', () => scheduler.applyLatest());
+    els.advisorLoadMoreBtn.addEventListener('click', () => {
+      scheduler.setLimit(advisorView.limit + 20);
+    });
+    els.advisorLimitSelect.addEventListener('change', () => {
+      scheduler.setLimit(Number(els.advisorLimitSelect.value));
+    });
+    els.sortButtons.forEach((btn) => {
+      btn.addEventListener('click', () => dispatch({ type: 'setSort5', value: btn.dataset.sort }));
+    });
 
     els.exampleButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -988,5 +1132,6 @@
   saveState();
   syncTextControls();
   renderControls();
+  if (state.preferences.identical === 5) setSubTab('tail5');
   switchTab('advisor');
 })();

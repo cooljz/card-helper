@@ -131,11 +131,16 @@ grep -rnE "recommendStrategies|generateCandidateTails|综合分|号池表现" sc
 
 ## 完成清单
 
-- [ ] 代码改动
-- [ ] 测试通过
-- [ ] 浏览器验收 1–14
-- [ ] 状态表已更新
+- [x] 代码改动
+- [x] 测试通过
+- [x] 浏览器验收 1–14
+- [x] 状态表已更新
 
 ## 实现记录
 
-（实现者填写）
+- 渲染决策集中在 `describeAdvisor()`（空状态、提示条、列表三者按顺序取值）；`isSatisfiable` 在发起计算时算一次。
+- 偏离：卡片标签按 DESIGN 6.3 做成逐个胶囊（`.highlight-tag`），未拼成一行 ` · ` 文本；内容与顺序即 `scoreCard(...).tags`。
+- 超出任务的细节：翻页（同一列表变长）时保留列表滚动位置；启动时已保存“五连及以上”也自动切到 5 位子标签；结果为空或仍在计算时隐藏数量控件。
+- 删除 `recommendStrategies`、`generateCandidateTails`、`enumerateLuhnCardsFast`，相关用例改为地区位 01 的号码事实。
+- 验证：`node --test` 66 项通过；grep 无输出。Playwright（Chromium，`file://`）验收 1–10、12–14 全部符合期望。第 11 项：DevTools 限速对 Worker 不生效，改为屏蔽 `Worker` 走主线程回退并限速 20 倍，观察到“临时排名 · 已完成 23%”、列表不自行变动、点按钮后更新、完成后“最终排名已就绪，点击更新”。默认速度下直接给出最终结果。
+- 未验证：低端真机上的临时排名体验。

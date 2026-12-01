@@ -290,9 +290,7 @@
           <div class="results-header">
             <div>
               <h2>推荐自选尾号策略</h2>
-              <p class="results-subtitle" id="advisorSubtitle">
-                正在根据地区位与偏好计算最优组合...
-              </p>
+              <p class="results-subtitle" id="advisorSubtitle"></p>
             </div>
           </div>
 
@@ -318,6 +316,11 @@
           </div>
 
           <div id="advisorStrategyTip" class="strategy-tip"></div>
+          <div id="sort5Toggle" class="sort-toggle" role="group" aria-label="5 位排序方式" hidden>
+            <button type="button" class="sort-btn" data-sort="best">最佳优先</button>
+            <button type="button" class="sort-btn" data-sort="group">整组优先</button>
+          </div>
+          <div id="advisorBanner" class="inline-alert is-warn advisor-banner" role="alert" hidden></div>
           <div id="advisorFeedback" class="toast-inline" role="status" hidden></div>
           <div id="advisorProvisional" class="toast-inline provisional-bar" hidden>
             <span id="advisorProgressText"></span>
@@ -326,6 +329,15 @@
           <div id="advisorList" class="strategy-list"></div>
           <div id="advisorEmptyState" class="empty-state" hidden>
             <p></p>
+          </div>
+          <div id="advisorMore" class="list-footer" hidden>
+            <label for="advisorLimitSelect">显示数量</label>
+            <select id="advisorLimitSelect">
+              <option value="20" selected>20</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+            <button type="button" class="btn-secondary" id="advisorLoadMoreBtn">加载更多</button>
           </div>
         </div>
 
