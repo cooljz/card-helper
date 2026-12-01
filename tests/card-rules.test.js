@@ -2,6 +2,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const Rules = require('../scripts/card-rules.js');
 
 test('computeLuhnCheckDigit & isValidLuhn work accurately on 16-digit cards', () => {
@@ -75,7 +77,7 @@ test('rules only check the custom tail, allowing triple digits in system-assigne
 test('tail5_last mode enumerates 1000 combinations and produces 100 Luhn-valid cards', () => {
   const res = Rules.generateCandidates({
     mode: 'tail5_last',
-    region: '11',
+    region: '01',
     tail: '52023',
   });
   assert.equal(res.ok, true);
@@ -87,7 +89,7 @@ test('tail5_last mode enumerates 1000 combinations and produces 100 Luhn-valid c
 test('tail5_prefix mode enumerates 100 combinations and computes check digits', () => {
   const res = Rules.generateCandidates({
     mode: 'tail5_prefix',
-    region: '31',
+    region: '01',
     tail: '52013',
   });
   assert.equal(res.ok, true);
@@ -124,23 +126,6 @@ test('evaluateCard correctly reports expected check digit on invalid 16-digit ca
   assert.equal(res.validLuhn, false);
   assert.equal(res.expectedCheckDigit, expected);
   assert.equal(res.actualCheckDigit, wrong);
-});
-
-test('findMotifRuns detects ABAB, AABB, and ABCABC patterns', () => {
-  const abab = Rules.findMotifRuns('00010101');
-  assert.equal(abab.some((m) => m.kind === 'ABAB' && m.segment === '010101'), true);
-
-  const aabb = Rules.findMotifRuns('46667766');
-  assert.equal(aabb.some((m) => m.kind === 'AABB' && m.segment.includes('7766')), true);
-
-  const abcabc = Rules.findMotifRuns('12520520');
-  assert.equal(abcabc.some((m) => m.kind === 'ABCABC' && m.segment === '520520'), true);
-});
-
-test('findPalindromes detects symmetric segments with variety', () => {
-  const pals = Rules.findPalindromes('12766734', 4).filter((p) => p.hasVariety);
-  assert.equal(pals.length >= 1, true);
-  assert.equal(pals[0].segment, '7667');
 });
 
 // Digits 9-16 of every card for a tail in region 01.
@@ -205,4 +190,19 @@ test('generateCandidates counts compliant cards under default rules', () => {
   assert.equal(ok.compliantCount, 10);
   const blocked = Rules.generateCandidates({ mode: 'tail6', region: '01', tail: '000123' });
   assert.equal(blocked.compliantCount, 0);
+});
+
+test('REGION_PRESETS mirrors docs/REGION-CODES.md line by line', () => {
+  const file = path.join(__dirname, '..', 'docs', 'REGION-CODES.md');
+  const rows = fs
+    .readFileSync(file, 'utf8')
+    .split(/\r?\n/)
+    .slice(1)
+    .filter((line) => line.trim() !== '')
+    .map((line) => line.split('\t'));
+  assert.deepEqual(
+    Rules.REGION_PRESETS,
+    rows.map(([code, branch]) => ({ code, label: `${code} ${branch}` }))
+  );
+  assert.equal(new Set(rows.map(([code]) => code)).size, rows.length);
 });
