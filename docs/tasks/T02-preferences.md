@@ -172,10 +172,13 @@ node --test tests/*.test.js
 
 ## 完成清单
 
-- [ ] 模块与导出
-- [ ] 测试 1–7 通过
-- [ ] 状态表已更新
+- [x] 模块与导出
+- [x] 测试 1–7 通过
+- [x] 状态表已更新
 
 ## 实现记录
 
-（实现者填写）
+- 兼容判定：每个结构项列出全部摆放方式（位置相等 / 不等 / 固定值 / 相邻差 ±1），选择摆放时用并查集提前排除矛盾，再对 8 个位置回溯赋值。`compat.json` 的 77 对与 4 组 `jointOnly` 全部一致，耗时远小于 2 秒。
+- `clearDigits`、`clearPreferences`、`setRegion` 等在没有任何变化时返回原状态对象。
+- `normalizeTemplate` 先按 ASCII 字母校验再转大写，避免个别非 ASCII 字符转大写后混入。
+- 验证：`node --test tests/*.test.js` 30 项通过。本任务无界面改动。
