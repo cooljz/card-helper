@@ -464,6 +464,73 @@ select:focus {
   padding: 7px 10px;
 }
 
+/* Generator exclusions and preference summary */
+.exclude-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.exclude-row > label {
+  margin-bottom: 0;
+}
+
+.exclude-tags {
+  display: contents;
+}
+
+.exclude-tag {
+  border: none;
+  background: var(--excluded);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* The input and its add button always wrap together. */
+.exclude-add {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.exclude-row input[type='text'] {
+  width: 90px;
+  padding: 5px 8px;
+  font-size: 13px;
+}
+
+.exclude-row .btn-ghost {
+  align-self: stretch;
+  min-width: 36px;
+  font-size: 16px;
+}
+
+.pref-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+.pref-summary span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pref-summary .btn-ghost {
+  padding: 5px 12px;
+}
+
 /* Results Panel */
 .results-header {
   display: flex;
@@ -607,6 +674,36 @@ select:focus {
   margin-top: 3px;
   font-size: 11.5px;
   color: var(--warn);
+}
+
+.pill-excluded {
+  background: var(--excluded-bg);
+  color: var(--excluded);
+}
+
+.rule-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.match-score {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.match-tags {
+  font-size: 12.5px;
+  min-width: 110px;
+}
+
+/* Cards containing an excluded digit are greyed out as a whole. */
+.results-table tr.row-excluded .card-mono span {
+  color: var(--excluded);
+  background: none;
 }
 
 .copy-mini-btn {

@@ -253,6 +253,20 @@
             </p>
             <div id="inputTailStatus" class="inline-alert" hidden></div>
           </div>
+
+          <div class="form-group exclude-row">
+            <label for="excludeInput">排除数字：</label>
+            <div id="excludeTags" class="exclude-tags"></div>
+            <span class="exclude-add">
+              <input id="excludeInput" type="text" inputmode="numeric" autocomplete="off" />
+              <button type="button" class="btn-ghost" id="excludeAddBtn" aria-label="添加排除数字">+</button>
+            </span>
+          </div>
+
+          <div class="form-group pref-summary">
+            <span id="prefSummary"></span>
+            <button type="button" class="btn-ghost" id="clearPrefsBtn">清空偏好</button>
+          </div>
         </div>
 
         <!-- 附加选号规则面板 -->
@@ -271,13 +285,13 @@
             </div>
 
             <label class="checkbox-row generator-only">
-              <input type="checkbox" id="ruleForbid4" />
-              <span>个人偏好：排除包含数字 <code>4</code> 的组合</span>
+              <input type="checkbox" id="showOnlyCompliant" checked />
+              <span>仅显示完全合规的卡号（推算表取消勾选可查看拦截原因）</span>
             </label>
 
             <label class="checkbox-row generator-only">
-              <input type="checkbox" id="showOnlyCompliant" checked />
-              <span>仅显示完全合规的卡号（推算表取消勾选可查看拦截原因）</span>
+              <input type="checkbox" id="hideExcluded" />
+              <span>隐藏含排除数字号码</span>
             </label>
           </div>
         </details>
@@ -383,7 +397,7 @@
                 <tr>
                   <th>#</th>
                   <th>完整 16 位卡号（分段着色）</th>
-                  <th>派发位</th>
+                  <th id="thMatch">偏好匹配</th>
                   <th>规则评估</th>
                   <th>操作</th>
                 </tr>
@@ -443,6 +457,7 @@
   <script defer src="scripts/scoring.js"></script>
   <script defer src="scripts/ranking.js"></script>
   <script defer src="scripts/scheduler.js"></script>
+  <script defer src="scripts/generator.js"></script>
   <script defer src="scripts/app.js"></script>
 </body>
 </html>

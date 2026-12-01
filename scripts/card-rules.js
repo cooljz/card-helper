@@ -13,7 +13,6 @@
   const DEFAULT_RULES = {
     forbidSequential: false,
     minSequentialRun: 4,
-    forbidDigit4: false,
   };
 
   // BOC rejects 3+ identical consecutive digits in the custom tail; not configurable.
@@ -178,14 +177,6 @@
           segment: m.segment,
           message: `包含 ${m.length} 位${dirText}「${m.segment}」（不允许 ${cfg.minSequentialRun} 位及以上连续顺子）`,
         });
-      });
-    }
-
-    if (cfg.forbidDigit4 && segment.includes('4')) {
-      violations.push({
-        type: 'forbid_4',
-        segment: '4',
-        message: '包含过滤数字「4」',
       });
     }
 
