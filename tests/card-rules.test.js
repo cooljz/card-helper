@@ -187,7 +187,6 @@ test('region 01 facts: 775207', () => {
 test('DEFAULT_RULES leaves straights unrestricted and has no scope or triple switch', () => {
   assert.equal(Rules.DEFAULT_RULES.forbidSequential, false);
   assert.equal(Rules.DEFAULT_RULES.minSequentialRun, 4);
-  assert.equal(Rules.DEFAULT_RULES.forbidDigit4, false);
   assert.equal('ruleScope' in Rules.DEFAULT_RULES, false);
   assert.equal('forbidConsecutiveIdentical' in Rules.DEFAULT_RULES, false);
 });

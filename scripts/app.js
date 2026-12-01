@@ -6,7 +6,8 @@
   const Scoring = window.BocScoring;
   const Ranking = window.BocRanking;
   const Scheduler = window.BocScheduler;
-  if (!Rules || !Preferences || !Scoring || !Ranking || !Scheduler) {
+  const Generator = window.BocGenerator;
+  if (!Rules || !Preferences || !Scoring || !Ranking || !Scheduler || !Generator) {
     throw new Error('A required script failed to load.');
   }
   const STORAGE_KEY = 'boc2233.state';
@@ -75,8 +76,14 @@
     exampleButtons: document.querySelectorAll('.quick-examples .chip-btn'),
 
     ruleSequentialSelect: document.getElementById('ruleSequentialSelect'),
-    ruleForbid4: document.getElementById('ruleForbid4'),
     showOnlyCompliant: document.getElementById('showOnlyCompliant'),
+    hideExcluded: document.getElementById('hideExcluded'),
+    excludeInput: document.getElementById('excludeInput'),
+    excludeAddBtn: document.getElementById('excludeAddBtn'),
+    excludeTags: document.getElementById('excludeTags'),
+    prefSummary: document.getElementById('prefSummary'),
+    clearPrefsBtn: document.getElementById('clearPrefsBtn'),
+    thMatch: document.getElementById('thMatch'),
 
     resultsSubtitle: document.getElementById('resultsSubtitle'),
     statEnumerated: document.getElementById('statEnumerated'),
@@ -95,6 +102,10 @@
   const EMPTY_TEXT = '暂无符合当前条件的卡号结果。';
   const HIDDEN_BY_RULES_TEXT =
     '当前尾号触发中行规则，所有号码已隐藏。取消勾选「仅显示完全合规的卡号」查看明细。';
+  const HIDDEN_BY_EXCLUDED_TEXT =
+    '剩余号码含排除数字，已隐藏。取消勾选「隐藏含排除数字号码」查看。';
+  // Preference edits made on the generator page; the table follows after a pause.
+  const GENERATOR_EDITS = ['clearPreferences', 'addExcluded', 'removeExcluded'];
 
   let activeTab = 'advisor';
   let activeSubTab = 'tail6';
@@ -104,7 +115,9 @@
   let runInput = null; // copy of the input behind the current advisor results
   let runSatisfiable = true;
   let renderedList = null; // what the advisor list currently shows
-  let lastGenerationResult = null;
+  let lastGeneration = null; // what the generator table currently shows
+  let shownTail = ''; // the tail the generator page is showing
+  let generatorTimer = null;
   let toastTimer = null;
 
   function detectTailMode(tailValue) {
@@ -119,7 +132,6 @@
     return {
       forbidSequential: seqVal > 0,
       minSequentialRun: seqVal > 0 ? seqVal : 4,
-      forbidDigit4: els.ruleForbid4.checked,
     };
   }
 
@@ -161,6 +173,7 @@
     if (state.preferences.identical === 5 && identicalBefore !== 5) setSubTab('tail5');
     renderControls();
     if (activeTab === 'advisor') refreshAdvisor();
+    else if (GENERATOR_EDITS.includes(action.type)) scheduleGeneratorRender();
     else renderGeneratorTab();
   }
 
@@ -354,6 +367,20 @@
       const label = preferred ? '偏好' : excluded ? '已排除' : '未选';
       btn.setAttribute('aria-label', `数字 ${digit}，${label}`);
     });
+
+    els.excludeTags.textContent = '';
+    state.excluded.forEach((digit) => {
+      const tag = document.createElement('button');
+      tag.type = 'button';
+      tag.className = 'exclude-tag';
+      tag.textContent = `${digit}×`;
+      tag.setAttribute('aria-label', `取消排除数字 ${digit}`);
+      tag.addEventListener('click', () => dispatch({ type: 'removeExcluded', digit }));
+      els.excludeTags.appendChild(tag);
+    });
+    const summary = Generator.summarizePreferences(p);
+    els.prefSummary.textContent = summary || '当前没有偏好';
+    els.clearPrefsBtn.disabled = !Preferences.hasPreferences(p);
 
     els.cardHeadBtn.classList.toggle('active', state.cardHead);
     els.cardHeadBtn.setAttribute('aria-pressed', String(state.cardHead));
@@ -726,6 +753,7 @@
       els.tailInput.value = item.tail;
       dispatch({ type: 'setRegion', region });
       switchTab('generator');
+      tailController.set(item.tail);
     });
     actions.append(copy, view);
 
@@ -834,22 +862,49 @@
   }
 
   // ========================
-  // Generator Tab Logic
+  // Tail Generator
   // ========================
+
+  function generate(tail, region, rules) {
+    const mode = detectTailMode(tail);
+    if (!mode) {
+      return {
+        ok: false,
+        error: `请输入 5 位或 6 位自选尾号（当前 ${tail.length} 位）`,
+        candidates: [],
+      };
+    }
+    return Rules.generateCandidates({ mode, region, tail, rules });
+  }
+
+  const tailController = Generator.createTailController({
+    setTimeout: (fn, ms) => window.setTimeout(fn, ms),
+    clearTimeout: (id) => window.clearTimeout(id),
+    validate: (tail) => generate(tail, '01').ok,
+    onCommit(tail) {
+      shownTail = tail;
+      renderGeneratorTab();
+    },
+    onPending(tail, reason) {
+      // While typing continues the previous results stay on screen.
+      if (reason === 'waiting') return;
+      shownTail = tail;
+      renderGeneratorTab();
+    },
+  });
 
   function renderInputTailAlert(res) {
     const el = els.inputTailStatus;
+    el.hidden = false;
     if (!res.ok) {
       el.className = 'inline-alert is-error';
       el.textContent = res.error;
-      el.hidden = false;
       return;
     }
 
     if (res.wildcardCount > 0) {
       el.className = 'inline-alert is-ok';
       el.textContent = `已展开 ${res.wildcardCount} 个通配符，共推算 ${res.luhnMatchCount} 个通过 Luhn 校验的候选卡号（其中 ${res.compliantCount} 个符合当前规则）。`;
-      el.hidden = false;
       return;
     }
 
@@ -857,158 +912,159 @@
       el.className = 'inline-alert is-warn';
       const reasons = res.inputTailCheck.violations.map((v) => v.message).join('；');
       el.textContent = `自选尾号本身触发规则拦截：${reasons}。取消勾选「仅显示完全合规的卡号」可查看明细。`;
-      el.hidden = false;
       return;
     }
 
     el.className = 'inline-alert is-ok';
-    el.textContent = `自选尾号合规，以下 ${res.compliantCount} 个完整卡号均已通过 Luhn 校验与附加规则检测。`;
-    el.hidden = false;
+    el.textContent = `自选尾号合规，以下 ${res.compliantCount} 个完整卡号均通过 Luhn 校验与中行规则。`;
+  }
+
+  function createCell(...children) {
+    const td = document.createElement('td');
+    td.append(...children);
+    return td;
+  }
+
+  function createBlock(text, className) {
+    const div = document.createElement('div');
+    div.className = className;
+    div.textContent = text;
+    return div;
+  }
+
+  function buildResultTableRow({ candidate, excludedFound, score }, index, prepared) {
+    const tr = document.createElement('tr');
+    tr.classList.toggle('row-filtered', !candidate.passedRules);
+    tr.classList.toggle('row-excluded', excludedFound.length > 0);
+
+    tr.append(
+      createCell(String(index + 1)),
+      createCell(buildSegmentedCardCell(candidate.cardNumber, candidate.segments.assigned.length))
+    );
+
+    if (prepared.scored) {
+      const cell = createCell();
+      if (score.tags.length > 0) cell.appendChild(createBlock(score.tags.join(' · '), 'match-tags'));
+      cell.appendChild(
+        createBlock(Scoring.formatScore(score, prepared.degreeCount), 'match-score')
+      );
+      tr.appendChild(cell);
+    }
+
+    const status = createBlock('', 'rule-status');
+    if (!candidate.passedRules) {
+      status.append(
+        createSegmentNode('规则拦截', 'pill pill-fail'),
+        createBlock(candidate.violations.map((v) => v.message).join('；'), 'violation-note')
+      );
+    }
+    if (excludedFound.length > 0) {
+      status.appendChild(
+        createSegmentNode(`含排除数字 ${excludedFound.join('、')}`, 'pill pill-excluded')
+      );
+    }
+    if (!status.firstChild) status.appendChild(createSegmentNode('合规推荐', 'pill pill-pass'));
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'copy-mini-btn';
+    copyBtn.textContent = '复制';
+    copyBtn.addEventListener('click', () =>
+      copyText(candidate.cardNumber, `卡号 ${candidate.cardNumber}`)
+    );
+
+    tr.append(createCell(status), createCell(copyBtn));
+    return tr;
+  }
+
+  function cancelGeneratorRender() {
+    if (generatorTimer !== null) window.clearTimeout(generatorTimer);
+    generatorTimer = null;
+  }
+
+  function scheduleGeneratorRender() {
+    cancelGeneratorRender();
+    generatorTimer = window.setTimeout(renderGeneratorTab, Generator.DEBOUNCE_MS);
   }
 
   function renderGeneratorResults() {
-    const region = state.region;
-    const tail = els.tailInput.value;
-    const cleanTail = Rules.sanitizeDigits(tail).replace(/\*/g, '?');
-    const mode = detectTailMode(cleanTail);
-    const rules = getRuleOptions();
-
-    const res = mode
-      ? Rules.generateCandidates({ mode, region, tail: cleanTail, rules })
-      : {
-          ok: false,
-          error: `请输入 5 位或 6 位自选尾号（当前 ${cleanTail.length} 位）`,
-          candidates: [],
-        };
-    lastGenerationResult = res;
+    const res = generate(shownTail, state.region, getRuleOptions());
     renderInputTailAlert(res);
+    els.resultsTbody.textContent = '';
 
-    if (!res.ok) {
-      els.statEnumerated.textContent = '0';
-      els.statLuhn.textContent = '0';
-      els.statCompliant.textContent = '0';
-      els.statFiltered.textContent = '0';
-      els.resultsTbody.innerHTML = '';
-      els.resultsTableWrap.hidden = true;
-      els.emptyState.hidden = false;
-      els.emptyStateText.textContent = EMPTY_TEXT;
-      els.resultsSubtitle.textContent = res.error;
-      return;
-    }
-
-    els.statEnumerated.textContent = String(res.totalEnumerated);
-    els.statLuhn.textContent = String(res.luhnMatchCount);
-    els.statCompliant.textContent = String(res.compliantCount);
-    els.statFiltered.textContent = String(res.filteredOutCount);
-
-    const onlyCompliant = els.showOnlyCompliant.checked;
-    const visibleRows = onlyCompliant
-      ? res.candidates.filter((c) => c.passedRules)
-      : res.candidates;
-
-    els.resultsSubtitle.textContent = `地区号 ${res.region} · 共 ${res.luhnMatchCount} 个 Luhn 成立卡号，当前显示 ${visibleRows.length} 条`;
-
-    els.resultsTbody.innerHTML = '';
-    if (visibleRows.length === 0) {
-      els.emptyStateText.textContent =
-        res.filteredOutCount > 0 && res.filteredOutCount === res.candidates.length
-          ? HIDDEN_BY_RULES_TEXT
-          : EMPTY_TEXT;
-      els.resultsTableWrap.hidden = true;
-      els.emptyState.hidden = false;
-      return;
-    }
-
-    els.resultsTableWrap.hidden = false;
-    els.emptyState.hidden = true;
-
-    const frag = document.createDocumentFragment();
-    visibleRows.forEach((item, index) => {
-      const tr = document.createElement('tr');
-      if (!item.passedRules) {
-        tr.className = 'row-filtered';
-      }
-
-      const tdIdx = document.createElement('td');
-      tdIdx.textContent = String(index + 1);
-
-      const tdCard = document.createElement('td');
-      tdCard.appendChild(buildSegmentedCardCell(item.cardNumber, item.segments.assigned.length));
-
-      const tdAssigned = document.createElement('td');
-      tdAssigned.className = 'card-mono';
-      tdAssigned.textContent = item.segments.assigned;
-
-      const tdStatus = document.createElement('td');
-      const pill = document.createElement('span');
-      pill.className = item.passedRules ? 'pill pill-pass' : 'pill pill-fail';
-      pill.textContent = item.passedRules ? '合规推荐' : '规则拦截';
-      tdStatus.appendChild(pill);
-
-      if (!item.passedRules && item.violations.length > 0) {
-        const note = document.createElement('div');
-        note.className = 'violation-note';
-        note.textContent = item.violations.map((v) => v.message).join('；');
-        tdStatus.appendChild(note);
-      }
-
-      const tdAction = document.createElement('td');
-      const copyBtn = document.createElement('button');
-      copyBtn.type = 'button';
-      copyBtn.className = 'copy-mini-btn';
-      copyBtn.textContent = '复制';
-      copyBtn.addEventListener('click', () => copyText(item.cardNumber, `卡号 ${item.cardNumber}`));
-      tdAction.appendChild(copyBtn);
-
-      tr.append(tdIdx, tdCard, tdAssigned, tdStatus, tdAction);
-      frag.appendChild(tr);
+    const stats = res.ok
+      ? [res.totalEnumerated, res.luhnMatchCount, res.compliantCount, res.filteredOutCount]
+      : [0, 0, 0, 0];
+    [els.statEnumerated, els.statLuhn, els.statCompliant, els.statFiltered].forEach((el, i) => {
+      el.textContent = String(stats[i]);
     });
 
-    els.resultsTbody.appendChild(frag);
+    if (!res.ok) {
+      lastGeneration = null;
+      els.resultsSubtitle.textContent = res.error;
+      els.resultsTableWrap.hidden = true;
+      els.emptyStateText.textContent = EMPTY_TEXT;
+      els.emptyState.hidden = false;
+      return;
+    }
+
+    const prepared = Generator.prepareRows(res.candidates, {
+      preferences: state.preferences,
+      excluded: state.excluded,
+      hideNonCompliant: els.showOnlyCompliant.checked,
+      hideExcluded: els.hideExcluded.checked,
+    });
+    lastGeneration = { region: res.region, prepared };
+
+    els.resultsSubtitle.textContent = `地区号 ${res.region} · 共 ${res.luhnMatchCount} 个 Luhn 成立卡号，当前显示 ${prepared.rows.length} 条`;
+    els.thMatch.hidden = !prepared.scored;
+
+    const isEmpty = prepared.rows.length === 0;
+    els.resultsTableWrap.hidden = isEmpty;
+    els.emptyState.hidden = !isEmpty;
+    if (isEmpty) {
+      let text = EMPTY_TEXT;
+      if (res.candidates.length > 0 && prepared.hiddenByRules === res.candidates.length) {
+        text = HIDDEN_BY_RULES_TEXT;
+      } else if (prepared.hiddenByExcluded > 0) {
+        text = HIDDEN_BY_EXCLUDED_TEXT;
+      }
+      els.emptyStateText.textContent = text;
+      return;
+    }
+
+    els.resultsTbody.append(
+      ...prepared.rows.map((row, i) => buildResultTableRow(row, i, prepared))
+    );
+  }
+
+  function copyCompliant() {
+    if (!lastGeneration) {
+      showToast('请先输入有效的地区位与尾号', 'generator');
+      return;
+    }
+    const list = lastGeneration.prepared.rows
+      .filter((row) => row.candidate.passedRules)
+      .map((row) => row.candidate.cardNumber);
+    if (list.length === 0) {
+      showToast('当前没有完全合规的卡号可复制', 'generator');
+      return;
+    }
+    copyText(list.join('\n'), `全部 ${list.length} 个合规卡号`);
   }
 
   function exportCsv() {
-    if (!lastGenerationResult || !lastGenerationResult.ok || lastGenerationResult.candidates.length === 0) {
+    if (!lastGeneration || lastGeneration.prepared.rows.length === 0) {
       showToast('当前没有可导出的卡号结果', 'generator');
       return;
     }
-
-    const onlyCompliant = els.showOnlyCompliant.checked;
-    const rows = onlyCompliant
-      ? lastGenerationResult.candidates.filter((c) => c.passedRules)
-      : lastGenerationResult.candidates;
-
-    if (rows.length === 0) {
-      showToast('当前筛选下没有可导出的卡号', 'generator');
-      return;
-    }
-
-    const header = ['序号', '完整卡号', '格式化卡号', '地区位', '系统派发位', '自选尾号', '校验位', '规则状态', '说明'];
-    const lines = [header.join(',')];
-
-    rows.forEach((item, idx) => {
-      const status = item.passedRules ? '合规推荐' : '规则拦截';
-      const note = item.violations.map((v) => v.message).join('；').replace(/"/g, '""');
-      lines.push(
-        [
-          idx + 1,
-          `"${item.cardNumber}"`,
-          `"${item.formattedCard}"`,
-          `"${item.segments.region}"`,
-          `"${item.segments.assigned}"`,
-          `"${item.segments.customTail}"`,
-          item.actualCheckDigit,
-          status,
-          `"${note}"`,
-        ].join(',')
-      );
-    });
-
-    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const { rows, degreeCount } = lastGeneration.prepared;
+    const csv = Generator.buildCsv(rows, degreeCount);
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `boc-2233-${lastGenerationResult.region}-${Date.now()}.csv`;
+    a.download = `boc-2233-${lastGeneration.region}-${Date.now()}.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -1056,11 +1112,12 @@
   }
 
   function renderGeneratorTab() {
-    updateCardPreview();
+    cancelGeneratorRender();
     renderGeneratorResults();
+    if (activeTab === 'generator') updateCardPreview();
   }
 
-  // Tail input or rule controls changed.
+  // Rule controls changed.
   function updateAll() {
     if (activeTab === 'advisor') refreshAdvisor();
     else renderGeneratorTab();
@@ -1087,43 +1144,44 @@
     els.exampleButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
         els.tailInput.value = btn.dataset.example || '';
-        updateAll();
+        updateCardPreview();
+        tailController.set(els.tailInput.value);
       });
     });
 
     els.tailInput.addEventListener('input', () => {
-      updateAll();
+      updateCardPreview();
+      tailController.input(els.tailInput.value);
     });
 
     els.clearTailBtn.addEventListener('click', () => {
       els.tailInput.value = '';
       els.tailInput.focus();
-      updateAll();
+      tailController.clear();
     });
 
-    [
-      els.ruleSequentialSelect,
-      els.ruleForbid4,
-      els.showOnlyCompliant,
-    ].forEach((control) => {
+    const addExcluded = () => {
+      const digits = els.excludeInput.value;
+      els.excludeInput.value = '';
+      if (digits) dispatch({ type: 'addExcluded', digits });
+    };
+    bindFilteredInput(els.excludeInput, (value) => value.replace(/\D/g, ''), () => {});
+    els.excludeAddBtn.addEventListener('click', addExcluded);
+    els.excludeInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.isComposing) addExcluded();
+    });
+    els.clearPrefsBtn.addEventListener('click', () => {
+      templateCommit.cancel();
+      substringCommit.cancel();
+      dispatch({ type: 'clearPreferences' });
+      syncTextControls();
+    });
+
+    [els.ruleSequentialSelect, els.showOnlyCompliant, els.hideExcluded].forEach((control) => {
       control.addEventListener('change', updateAll);
     });
 
-    els.copyCompliantBtn.addEventListener('click', () => {
-      if (!lastGenerationResult || !lastGenerationResult.ok) {
-        showToast('请先输入有效的地区位与尾号', 'generator');
-        return;
-      }
-      const list = lastGenerationResult.candidates
-        .filter((c) => c.passedRules)
-        .map((c) => c.cardNumber);
-      if (list.length === 0) {
-        showToast('当前没有完全合规的卡号可复制', 'generator');
-        return;
-      }
-      copyText(list.join('\n'), `全部 ${list.length} 个合规卡号`);
-    });
-
+    els.copyCompliantBtn.addEventListener('click', copyCompliant);
     els.exportCsvBtn.addEventListener('click', exportCsv);
   }
 
@@ -1133,5 +1191,6 @@
   syncTextControls();
   renderControls();
   if (state.preferences.identical === 5) setSubTab('tail5');
+  shownTail = Rules.sanitizeDigits(els.tailInput.value).replace(/\*/g, '?');
   switchTab('advisor');
 })();
