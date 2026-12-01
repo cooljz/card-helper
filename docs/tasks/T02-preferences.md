@@ -172,10 +172,10 @@ node --test tests/*.test.js
 
 ## 完成清单
 
-- [ ] 模块与导出
-- [ ] 测试 1–7 通过
-- [ ] 状态表已更新
+- [x] 模块与导出
+- [x] 测试 1–7 通过
+- [x] 状态表已更新
 
 ## 实现记录
 
-（实现者填写）
+- 实际做法：新增纯逻辑 UMD 模块 `scripts/preferences.js`（导出 `BocPreferences`）及 `tests/preferences.test.js`。兼容判定使用基于并查集（Union-Find）与回溯的 8 位约束求解器，无须枚举 $10^8$ 字符串，`compat.json` 全量用例运行约 11ms。
