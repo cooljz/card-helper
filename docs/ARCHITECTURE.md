@@ -1,10 +1,10 @@
 # 架构说明
 
-> 整理日期：2026-11-29 · 代码基线：`d5b9ed9`
+> 修订日期：2026-12-01 · 代码基线：`c931de9`
 
-- 第 1–6 节：**现状**，即仓库中实际运行的代码。
-- 第 7 节：**原设计方案**（实现现状时依据的思路）。
-- 第 8–13 节：**目标架构**，实现 [SPEC.md](SPEC.md) 所需的改动，**尚未实现**。其中的技术选型除非注明“已确认”，均为建议。
+- 第 1–6、8–11 节描述仓库中实际运行的代码。
+- 第 7 节是修订前版本的原设计方案，仅作历史参考。
+- 产品行为以 [SPEC.md](SPEC.md) 为准。
 
 ---
 
@@ -14,229 +14,183 @@
 |---|---|
 | 形态 | 静态 HTML / CSS / JavaScript，无构建步骤、无运行时依赖 |
 | 运行 | 直接打开 `index.html`，或任意静态服务器 |
-| 数据 | 全部本地计算，不发网络请求 |
-| 测试 | Node 内置测试器 `node --test tests/card-rules.test.js`（17 个用例，基线版本全部通过） |
+| 数据 | 全部本地计算，不发网络请求；`localStorage` 只保存偏好类状态 |
+| 测试 | Node 内置测试器 `node --test tests/*.test.js` |
 
 ```text
 .
 ├── index.html                 # 页面语义结构
 ├── styles/main.css            # 样式与响应式布局
 ├── scripts/
-│   ├── card-rules.js          # 纯逻辑：Luhn、规则、模式识别、推荐
+│   ├── card-rules.js          # Luhn、中行规则、推算、地区位清单
+│   ├── preferences.js         # 偏好状态、预设、冲突检测、保存格式
+│   ├── scoring.js             # 单卡评分与标签
+│   ├── ranking.js             # 全部合法尾号排名
+│   ├── scheduler.js           # 后台线程与调度
+│   ├── generator.js           # 推算页纯逻辑
 │   └── app.js                 # DOM 控制器
-├── tests/card-rules.test.js   # 单元测试
+├── tests/                     # 单元测试与 bench-ranking.js
 ├── docs/
-│   ├── SPEC.md
-│   ├── ARCHITECTURE.md
-│   ├── DECISIONS.md
-│   └── brainstorm-strategy-advisor.md
 ├── AGENTS.md
 └── README.md
 ```
 
-```mermaid
-flowchart LR
-  H[index.html] --> A[app.js<br/>状态与渲染]
-  H --> C[card-rules.js<br/>纯函数]
-  A -- window.BocCardRules --> C
-  T[tests] -- require --> C
-  H --> S[main.css]
-```
-
-分层原则：`card-rules.js` 不访问 DOM，浏览器和 Node 共用（UMD 包装，浏览器挂到 `globalThis.BocCardRules`）；`app.js` 只做输入收集、调用和渲染。两个脚本以 `defer` 顺序加载。
+分层原则：只有 `app.js` 访问 DOM。其余模块是 UMD 写法的纯逻辑，浏览器挂到 `globalThis.Boc*`，Node 里直接 `require`；定时器、`Worker`、`Blob`、`URL` 等由参数注入。脚本按上面的依赖顺序以 `defer` 加载：`card-rules` → `preferences` → `scoring` → `ranking` → `scheduler` → `generator` → `app`。
 
 ---
 
-## 2. 规则引擎 `card-rules.js`（现状）
+## 2. 规则与推算 `card-rules.js`
 
-### 2.1 常量
-
-| 名称 | 值 |
+| 常量 | 值 |
 |---|---|
 | `BIN_PREFIX` / `CARD_LENGTH` | `'223300'` / `16` |
-| `DEFAULT_RULES` | `forbidConsecutiveIdentical: true`、`minIdenticalRun: 3`、`forbidSequential: true`、`minSequentialRun: 4`、`ruleScope: 'tail-only'`、`forbidDigit4: false` |
-| `REGION_PRESETS` | 10 个参考地区位（标签未核实，存在重叠） |
-
-`ruleScope` 取值：`tail-only`、`tail-and-assigned`（第 9–16 位）、`from-region`（第 7–16 位）。
-
-### 2.2 公开接口
+| `DEFAULT_RULES` | `forbidSequential: false`、`minSequentialRun: 4` |
+| `MIN_IDENTICAL_RUN`（内部） | `3`，固定生效，不可配置 |
+| `REGION_PRESETS` | 与 [REGION-CODES.md](REGION-CODES.md) 逐行一致（单元测试读取该文件比对，解析的是制表符分隔格式） |
 
 | 函数 | 作用 |
 |---|---|
 | `sanitizeDigits(value)` | 去除空格和连字符 |
 | `computeLuhnCheckDigit(prefix15)` | 由前 15 位算校验位；输入非法时抛错 |
 | `isValidLuhn(card16)` | Luhn 校验 |
-| `findConsecutiveIdentical(digits, minRun=3)` | 连续相同片段 `{digit,start,length,segment}` |
-| `findSequentialRuns(digits, minRun=3)` | 递增/递减片段（步长 ±1，不循环） |
-| `findMotifRuns(digits)` | `ABAB`（A≠B，≥4）、`AABB`（≥4）、`ABCABC`（≥6，三位不全同） |
-| `findPalindromes(digits, minLen=4)` | 全部回文子串，带 `hasVariety` |
-| `analyzeCardPatterns(card16, opts)` | 汇总后 8 / 后 10 位的密度、连号、组合、顺子、回文、子串 |
-| `checkSegmentRules(segment, rules)` | 返回 `{passed, violations[]}` |
-| `evaluateCard(card16, {customStartIndex, rules})` | 结构、BIN、Luhn、规则评估；返回分段、`passedRules`、`passedTailOnlyRules`、`violations` |
+| `findConsecutiveIdentical(digits, minRun=3)` | 连续相同片段 |
+| `findSequentialRuns(digits, minRun=3)` | 递增 / 递减片段（步长 ±1，不循环） |
+| `checkSegmentRules(segment, rules)` | `{passed, violations[]}` |
+| `evaluateCard(card16, {customStartIndex, rules})` | 结构、BIN、Luhn 与规则评估；规则只检查自选尾号 |
 | `formatCardNumber(card16)` | 4-4-4-4 分组 |
 | `expandPattern(pattern, len, maxWildcards=2)` | 展开 `?` / `*` |
 | `generateCandidates({mode, region, tail, rules})` | 推算页数据源 |
-| `recommendStrategies({region, preferredDigits, excludedDigits, requiredSubstring, patterns, rules, limit=15})` | 顾问页数据源，返回 `{ok, region, tail6[], tail5[]}` |
 
-`generateCandidates` 的模式：
-
-| `mode` | 输入 | 枚举 | 通配符上限 |
+| `generateCandidates` 的 `mode` | 输入 | 枚举 | 通配符上限 |
 |---|---|---|---|
 | `tail6` | 第 11–16 位 | 第 9–10 位 100 种，筛 Luhn | 2 |
 | `tail5_last` | 第 12–16 位 | 第 9–11 位 1000 种，筛 Luhn | 1 |
 | `tail5_prefix` | 第 11–15 位 | 第 9–10 位 100 种，计算校验位 | 2 |
 
-`tail5_prefix` 目前没有界面入口（只有测试使用）。
-
-### 2.3 内部函数
-
-**`enumerateLuhnCardsFast(region, tail, tailLength)`**：不做试错，直接解出合法号码。`223300` 的加权和为常数 15；`DOUBLE_DIGIT = [0,2,4,6,8,1,3,5,7,9]` 是“乘 2 后数位和”表，`INV_DOUBLE_DIGIT` 是其反表。6 位时遍历第 9 位解出第 10 位（10 个）；5 位时遍历第 9、10 位解出第 11 位（100 个）。
-
-**`generateCandidateTails`**：按偏好生成**有限的**候选尾号（上限 6 位 4096、5 位 1050），依次：
-
-1. 有子串且不长于尾号：把子串嵌入各个位置，用偏好数字填充（组合过多时改用嵌入模板），结果只含尾号本身带子串的候选。子串比尾号长时跳过本步，退回下面两步。
-2. 偏好数字的组合数不超上限：笛卡尔积全枚举。
-3. 否则用结构模板：顺子衔接前缀（`89xxxx` 等）、`AABBAA`、`ABABAB`、`ABCABC`、`ABCCBA`、`AABBCC` 等。
-
-生成时过滤排除数字和尾号规则。**局限：只覆盖部分尾号**，这是单一偏好数字得 0 结果、子串只匹配尾号等问题的根源。
-
-### 2.4 现有评分
-
-单卡分（可叠加）：
-
-| 项 | 分值 |
-|---|---|
-| 偏好密度（勾选，或没选结构模式时） | `个数/8 × 34`；后 8 位全中 +22；后 10 位全中 +8 |
-| 连号 | ≥5：58；4：46；3：36（目标为四连时 16） |
-| 组合重复 | `18 + (长度−4) × 6`；延伸到第 7–8 位 +6 |
-| 顺子 | ≥5：54；4：44；3：22 |
-| 回文 | ≥6：36；4–5：22 |
-| 子串 | 44；子串在尾号内 +10 |
-
-尾号分：
-
-```text
-6 位 = 最高单卡分 × 0.65 + 平均分 × 0.35 + 全模式命中率 × 12
-5 位 = 最高单卡分 × 0.45 + 平均分 × 0.55 + 全模式命中率 × 20
-```
-
-按尾号分降序，再按命中数降序。非 `tail-only` 范围下违规号码跳过，但平均值分母仍是全组数量。
+`tail5_prefix` 没有界面入口（只有测试使用）。
 
 ---
 
-## 3. 界面控制器 `app.js`（现状）
+## 3. 界面控制器 `app.js`
 
-**状态**：`activeTab`（`advisor`/`generator`）、`activeSubTab`（`tail6`/`tail5`）、`lastStrategyResult`、`lastGenerationResult`。偏好直接从 DOM 读取，**没有独立状态模型，也不持久化**。
+**状态**：持久状态（地区位、偏好、排除数字、沿用卡头、5 位排序）全部在 `state` 中，唯一修改入口是 `dispatch(action)`：`BocPreferences.reduce` → 保存 → 重绘控件 → 当前页刷新。另有界面状态 `activeTab`、`activeSubTab`、`advisorView`（调度器给出的视图）、`runInput`（产生当前顾问结果的输入副本）、`lastGeneration`（推算表当前内容）、`shownTail`。中行规则和两个隐藏开关直接读 DOM，不保存。
 
 | 流程 | 函数 |
 |---|---|
-| 顾问计算 | 事件 → `runAdvisor()`（同步，`limit: 12`）→ `renderAdvisorResults()` |
-| 预设 | `applyPreset(key)` 改数字、模式、**以及顺子规则** → `runAdvisor()` |
-| 推算 | 事件 → `updateAll()` → `renderGeneratorResults()` → `generateCandidates()` |
-| 跳转 | 卡片按钮写入 `tailInput`、`syncRegion()`、`switchTab('generator')` |
-| 复制 / 导出 | `copyText()`（含 `execCommand` 回退）、`exportCsv()`（带 BOM） |
-| 渲染辅助 | `buildSegmentedCardCell()` 分段着色、`updateCardPreview()`、`formatPoolSummary()` |
+| 顾问计算 | `refreshAdvisor()` 判断地区位、偏好、冲突 → `scheduler.request(input)` |
+| 顾问渲染 | `describeAdvisor()` 决定空状态 / 提示条 / 列表 → `renderAdvisor()`；列表只在结果对象、子标签或排序变化时重绘 |
+| 推算 | `tailController` 决定展示的尾号 → `renderGeneratorTab()` → `generateCandidates()` → `BocGenerator.prepareRows()` |
+| 跳转 | “查看全部”写入尾号与地区位，`switchTab('generator')`，`tailController.set()` |
+| 复制 / 导出 | `copyText()`（含 `execCommand` 回退）、`copyCompliant()`、`exportCsv()` |
+| 渲染辅助 | `buildSegmentedCardCell()` 分段着色、`updateCardPreview()` |
 
-计算在主线程同步执行，没有防抖。
+控件细节：
 
-跨页行为：
+- 数字按钮：单击 `toggleDigit`；右键或触摸 / 手写笔长按 500 ms（移动超过 10 px 取消）`toggleExcluded`。触摸时忽略 `contextmenu`，并吞掉长按后的 `click`。
+- 子串与自定义模板输入：`delayedCommit`，停止输入 1 秒或失焦时提交；输入法组合阶段不过滤。
+- 推算页手动输入与偏好修改的防抖均为 `BocGenerator.DEBOUNCE_MS`（500 ms）。
 
-- 两页各有一个地区位输入框，经 `syncRegion()` 双向同步。
-- 规则面板只有一份，两页共用，修改同时影响顾问结果和推算结果。
-- 卡面预览：顾问页显示当前子标签第 1 名的地区位、派发位和尾号（无结果时占位）；推算页显示输入中的尾号，派发位为 `??`。
-
-CSV 导出：UTF-8 带 BOM，文件名 `boc-2233-<地区位>-<时间戳>.csv`，列为序号、完整卡号、格式化卡号、地区位、系统派发位、自选尾号、校验位、规则状态、说明；内容跟随“仅显示合规”开关。“复制合规卡号”始终只复制合规项。
+CSV：UTF-8 带 BOM，文件名 `boc-2233-<地区位>-<时间戳>.csv`，列为序号、完整卡号、格式化卡号、地区位、系统派发位、自选尾号、校验位、规则状态、说明、得分；行与顺序同当前表格。“复制合规卡号”只复制当前可见行中符合中行规则的号码。
 
 ---
 
-## 4. 页面结构 `index.html`（现状）
+## 4. 页面结构 `index.html`
 
 | 区域 | 主要元素 |
 |---|---|
-| 页头 | 标题、卡面预览 `#previewRegion` `#previewAssigned` `#previewTail`、图例 |
-| 顾问控制 | `.preset-chip`、`#advisorRegionInput`、`#digitPicker`、`#patDensity`、`#patIdentical(+Len)`、`#patMotif(+Type)`、`#patSequential`、`#patPalindrome`、`#patSubstring(+Input, maxlength 6)`、`#runAdvisorBtn` |
-| 推算控制 | `#regionInput`、`#tailInput`（maxlength 6）、示例按钮、`#inputTailStatus` |
-| 规则面板 | `#ruleIdentical`、`#ruleSequentialSelect`（默认 4）、`#ruleScopeSelect`、`#ruleForbid4`、`#showOnlyCompliant`（默认不勾） |
-| 顾问结果 | 子标签、`#advisorStrategyTip`、`#advisorList`、空状态 |
-| 推算结果 | 统计栏、`#resultsTbody`、复制与导出按钮 |
+| 页头 | 标题、卡面预览 `#previewRegion` `#previewAssigned` `#previewTail`、图例 `#legendAssigned` `#legendTail` |
+| 顾问控制 | `.preset-chip`、`#advisorRegionInput`、`#cardHeadBtn`、`#clearDigitsBtn`、`#digitPicker`、`#patSingleRepeat`、`#patIdentical(+Len)`、`#patTemplate(+Type, +Input, +Hint)`、`#patSequential`、`#patPalindrome`、`#patSubstring(+Input)` |
+| 推算控制 | `#regionInput`、`#tailInput`、示例按钮、`#inputTailStatus`、`#excludeInput` `#excludeAddBtn` `#excludeTags`、`#prefSummary`、`#clearPrefsBtn` |
+| 规则面板 | 固定规则说明、`#ruleSequentialSelect`（默认不限制）；推算页另有 `#showOnlyCompliant`（默认勾选）和 `#hideExcluded` |
+| 顾问结果 | `#advisorSubtitle`、子标签、`#advisorStrategyTip`、`#sort5Toggle`、`#advisorBanner`、`#advisorProvisional`、`#advisorList`、`#advisorEmptyState`、`#advisorLimitSelect`、`#advisorLoadMoreBtn` |
+| 推算结果 | 统计栏、`#resultsTbody`（偏好匹配列 `#thMatch`）、复制与导出按钮 |
 | 页尾 | 规则说明三卡片、本地计算声明 |
 
 ---
 
-## 5. 样式 `main.css`（现状）
+## 5. 样式 `main.css`
 
-- CSS 变量：主色 `--primary #00a1d6`（B 站蓝）、强调色 `--accent #fb7299`（2233 粉）。
-- 卡号分段色：`--bin-color` 蓝、`--region-color` 紫、`--assigned-color` 橙、`--tail-color` 绿；深色卡面预览用对应浅色。**配色含义固定，改版时保持。**
-- 布局：页面最大宽 1240px；控制区与结果区两栏网格；断点 980px、540px。
-- 等宽字体栈 `--font-mono`。
+- CSS 变量：主色 `--primary #00a1d6`、强调色 `--accent #fb7299`、排除色 `--excluded`。
+- 卡号分段色 `--bin-color` 蓝、`--region-color` 紫、`--assigned-color` 橙、`--tail-color` 绿；深色卡面预览用对应浅色。**配色含义固定。**
+- 全局 `[hidden] { display: none !important }`（多个组件设置了 `display`）。
+- 页面最大宽 1240px；两栏网格；断点 980px、540px。视觉规格见 [DESIGN.md](DESIGN.md)。
 
 ---
 
-## 6. 测试（现状）
+## 6. 测试
 
-覆盖 Luhn、连号与顺子识别、三种推算模式、通配符、规则范围、组合与回文识别、推荐引擎场景 A–D 及五连标签。
+| 文件 | 覆盖 |
+|---|---|
+| `card-rules.test.js` | Luhn、连号与顺子识别、中行规则、三种推算模式、通配符、地区位清单、地区位 01 的号码事实 |
+| `preferences.test.js` | [compat.json](tasks/fixtures/compat.json) 兼容矩阵、状态动作、预设、沿用卡头、保存格式 |
+| `scoring.test.js` | [cards.json](tasks/fixtures/cards.json)、与朴素实现对拍、工厂自包含 |
+| `ranking.test.js` | [ranking.json](tasks/fixtures/ranking.json) 场景、并列与跳号、分步与临时结果、尾号过滤对拍 |
+| `scheduler.test.js` | 两种 runner、防抖、取消、临时排名、分页、回退 |
+| `generator.test.js` | 排序与隐藏、CSV、偏好摘要、输入防抖 |
+
+`app.js` 没有单元测试；界面行为用临时浏览器脚本验收（不入库），记录见各任务的实现记录。
 
 ---
 
 ## 7. 原设计方案：搜索与评分思路
 
-摘自 [brainstorm-strategy-advisor.md](brainstorm-strategy-advisor.md) 第六节，是现状代码的依据。
+摘自 [brainstorm-strategy-advisor.md](brainstorm-strategy-advisor.md) 第六节，是修订前版本（`d5b9ed9`）的依据，**仅作历史参考**。
 
 - 目标：纯本地秒级响应，用“结构模板 + 偏好数字笛卡尔积 + 分层剪枝”，避免 100 万次盲目枚举。
 - 6 位：偏好数字 ≤4 个时全量穷举；更多时生成高价值结构模板，控制在数千组，50–200ms。
 - 5 位：从优选 6 位策略截断，或用偏好数字排列。
 - 评分：单卡质量分按密度、连号、组合、顺子、回文、子串加权；尾号总分综合最高单卡分、命中率和平均密度。
 
-**被新规格取代**：模板抽样改为全量计算（需求是“计算所有可能性”），加权分改为达标数 + 完成度。
+**已被取代**：模板抽样改为全量计算（需求是“计算所有可能性”），加权分改为达标数 + 完成度。
 
 ---
 
-## 8. 目标架构
+## 8. 模块与数据流
 
 ```mermaid
 flowchart TB
-  subgraph UI[app.js 及视图]
-    P[偏好面板] --> ST[偏好 Store<br/>唯一数据源]
-    G[推算页] --> ST
+  subgraph UI[app.js]
+    P[偏好控件] --> D[dispatch]
+    G[推算页] --> D
+    D --> ST[state]
     ST <--> LS[(localStorage)]
-    ST --> CR[冲突检测]
-    SCH[调度器<br/>防抖 · 取消 · 临时排名]
-    ST --> SCH
   end
-  subgraph Core[纯逻辑]
-    RU[规则与 Luhn]
-    SC[单卡评分]
-    RK[尾号聚合与排名]
-    SC --> RK
-    RU --> RK
-  end
-  SCH <-->|消息| W[后台线程] --> Core
-  G --> SC
+  ST --> CF[preferences.findConflicts]
+  ST --> SCH[scheduler<br/>防抖 · 取消 · 临时排名]
+  SCH <-->|消息| W[后台线程 ranking + scoring]
+  SCH -. 回退 .-> M[主线程分片 ranking]
+  ST --> GEN[generator.prepareRows]
+  CR[card-rules.generateCandidates] --> GEN --> SC[scoring.scoreCard]
 ```
 
-模块划分（接口以 [开发任务](tasks/README.md) 为准）：
-
-| 模块 | 职责 | 任务 |
-|---|---|---|
-| `card-rules.js` | Luhn、中行规则、推算（保留） | T01 |
-| `preferences.js` | 偏好状态、预设、冲突检测、持久化格式 | [T02](tasks/T02-preferences.md) |
-| `scoring.js` | 单卡评分与标签（顾问页与推算页的唯一评分实现） | [T03](tasks/T03-scoring.md) |
-| `ranking.js` | 全量计算、尾号聚合与排名 | [T04](tasks/T04-ranking-engine.md) |
-| `scheduler.js` | 后台线程、主线程回退、防抖与临时排名状态机 | [T05](tasks/T05-scheduler.md) |
-| `generator.js` | 推算页排序、过滤、偏好摘要、CSV、输入防抖 | [T08](tasks/T08-generator.md) |
-| `app.js` | 持久化读写与渲染 | T06–T09 |
+| 模块 | 公开接口 |
+|---|---|
+| `preferences.js` | `TEMPLATES`、`PRESETS`、`emptyPreferences`、`createDefaultState`、`hasPreferences`、`normalizeTemplate`、`activePreset`、`reduce`、`isCompatible`、`isSatisfiable`、`findConflicts`、`serialize`、`deserialize` |
+| `scoring.js` | `compileScorer`、`decodeKey`、`scoreCard`、`formatPercent`、`formatScore`、`factory` |
+| `ranking.js` | `createJob({region, preferences, excluded, rules})` → `{total, done, step(n), results(limit)}`、`factory` |
+| `scheduler.js` | `buildWorkerSource`、`createWorkerRunner`、`createLocalRunner`、`createScheduler` → `{request, applyLatest, setLimit, getView, dispose}` |
+| `generator.js` | `DEBOUNCE_MS`、`prepareRows`、`summarizePreferences`、`buildCsv`、`createTailController` |
 
 ---
 
 ## 9. 数据模型
 
-偏好状态见 [T02](tasks/T02-preferences.md)，单卡得分见 [T03](tasks/T03-scoring.md)，尾号结果见 [T04](tasks/T04-ranking-engine.md)。
+**状态**（`preferences.js`）：
 
-要点：
+```js
+{ region: '01',
+  preferences: { digits: [], singleRepeat, straight, palindrome,
+                 identical: null | 3 | 4 | 5, template: null | 'ABAB', substring: '' },
+  excluded: [], cardHead: false, sort5: 'best' | 'group' }
+```
 
-- 所有偏好修改经过同一个入口（`reduce`）。它只处理偏好数字与排除数字的互相覆盖；其他冲突由 `findConflicts` 检测后提示，不改状态。
-- “沿用卡头”存开关标记，偏好数字与排除名单由地区位派生。
-- 读写 `localStorage` 需 `try/catch`，读到的数据需校验，失败时回退默认值。
+- `reduce` 只处理偏好数字与排除数字的互相覆盖；其他冲突由 `findConflicts` 检测后提示，不改状态。
+- 冲突检测把每个结构项展开为在 8 个位置上的全部摆放约束（相等、不等、固定值、相邻差），用并查集预筛后回溯求解。`isSatisfiable` 对全部结构项一起求解。
+- 保存键 `boc2233.state`，带版本号 `v: 1`；读写包在 `try/catch`；无法识别或非法的记录按首次打开处理。`cardHead` 为真时读取后按地区位重新推导名单。
+
+**单卡得分**（`scoring.js`）：比较键为整数，零分为 `0`，否则 `1 + 达标数 × 100 + 完成度分子`；完成度分子以“八分之几”累加，分母为 `8 × degreeCount`。两页的评分与标签都出自这里。
+
+**尾号结果**（`ranking.js`）：`results(limit)` → `{degreeCount, templateMatched, tail6, tail5best, tail5group}`，每个列表是 `{total, items}`；条目含 `rank`、`tied`、`tail`、`cardCount`、`bestCard`、`best`、`bestCount`、`sumHits`、`sumDegree`，6 位另有 `distribution`。
 
 ---
 
@@ -249,95 +203,54 @@ flowchart TB
 | 6 位 | 963,090 | 约 963 万 |
 | 5 位 | 97,200 | 972 万 |
 
-现有基于字符串的分析约 4 µs/卡，全量约需 38 s（6 位）+ 33 s（5 位），不可直接复用。
+排除数字和顺子限制会进一步减少参与尾号；整组零分的尾号不列出。
 
-### 10.2 建议算法
+### 10.2 算法
 
-- **纯整数运算**：数位用数组或除余取得，不拼字符串；Luhn 用查表直接解出剩余一位。
-- **按 5 位尾号外层遍历**：每个合法 5 位尾号算 100 个号码；按第 11 位分成 10 组，每组恰是一个 6 位尾号的全部 10 个号码。合法 6 位尾号的后 5 位必然合法，所以一遍即可覆盖两类，**且每个尾号处理完即得到最终分值**，可用于临时排名。
-- 排名键编码成定长整数（TypedArray），6 位保存 10 个排序后的卡分键。
-- 比较函数与展示数据来自同一份聚合结果。
-- 模板匹配逐位置绑定字母与数字，是优先优化点（可预编译为相等/不等约束）。
+- 纯整数运算；`223300` 的 Luhn 加权和为常数 15，用查表直接解出剩余一位。
+- 一重循环遍历 100,000 个 5 位尾号，每个合法尾号算 100 个号码；按第 11 位分成 10 组，每组恰是一个 6 位尾号的全部号码。合法 6 位尾号的后 5 位必然合法，所以一遍覆盖两类，且每个尾号处理完即得到最终分值。
+- 聚合值存在按尾号数值索引的 TypedArray 里；6 位尾号的 10 个降序卡键每 5 个压进一个双精度数。
+- 排名依据完全相同的尾号归入同一组，只对分组排序；6 位分组内按首位数字分桶，保证尾号升序。名次、同分数和展示数据来自同一份聚合结果。
+- 组合模板预编译为每个偏移的“相等对 / 不等对”。
 
-### 10.3 原型实测
+### 10.3 性能实测
 
-按上面建议的遍历顺序写的试验实现（未提交；2 核开发机，Node）：偏好 + 四连 + ABAB（两组偏好数字）、顺子 + 回文、单项重复这四类约 0.8–1.0 s，多项检查与模板的重负载约 2.2 s，取前 20 条不超过 80 ms。浏览器与限速下未测。
+2 核开发容器，单次计算两类排名。
 
-下面是更早的原型数据，遍历顺序不同（单循环遍历第 9–15 位后统一聚合），仅作慢速设备的参考：
+T04 实测（Node 22）：S1 573 ms、S2 745 ms、S7 824 ms、S8 755 ms、重负载 2011 ms；取前 20 条 0.2–16.6 ms。
 
-单次完成两类排名：Node 约 1.8 s，Chromium 约 1.7 s，CPU 限速 1/4 约 7.3 s。较重条件（秒）：
+T09 复测（同类容器，数值随机器负载波动）：
 
-| 场景 | 1× | 限速 1/4 | 限速 1/6 |
-|---|---|---|---|
-| 只选三连 | 1.2 | 7.1 | 14.8 |
-| 单项重复 | 2.3 | 14.8 | 21.8 |
-| 偏好 + 四连 + ABAB | 4.5 | 26.6 | 32.0 |
-| 多项检查与模板，无过滤 | 5.9 | 30.0 | 42.3 |
+| 环境 | S1（偏好 6、8 + 四连 + ABAB） | 重负载 |
+|---|---|---|
+| Node 22，`tests/bench-ranking.js` | 0.70 s | 2.94 s |
+| Chromium 后台线程 | 约 0.8 s | 约 2.3 s |
+| Chromium 主线程回退 | 约 0.8 s | 约 2.7 s |
+| 主线程回退，CPU 限速 4 倍 | 约 4.0 s | 约 17 s |
+| 主线程回退，CPU 限速 6 倍 | 约 6.1 s | 约 28 s |
 
-未做深度优化，限速为模拟值，没有真机数据，多线程未测。结论：**不能保证“算完再展示”**，因此采用异步方案（已确认）。
+浏览器数值已扣除 0.3 秒防抖。DevTools 的 CPU 限速对后台线程不生效，限速两行是慢速设备的模拟估计；没有真机数据。最慢场景不能保证很快算完，因此采用异步临时排名。
 
 ### 10.4 调度
 
-消息格式和状态机见 [T05](tasks/T05-scheduler.md)。要点：
+- 条件变化时立即终止旧线程，防抖 300 ms 后启动新线程；输入相同的请求被忽略。
+- 后台线程每处理一片让出事件循环，约每 500 ms 回传进度和当前前 N 个结果。
+- 开始 3 秒内完成则只显示最终结果；否则显示一次临时前 N 个（默认 20），之后只提示可更新，由用户点击替换。
+- 完成后线程保留结果，改数量或“加载更多”直接取，不重算。切换 5 位排序只换列表。
+- 切到推算页不取消计算；在推算页改动条件后，回到顾问页才重新计算。偏好冲突时不启动计算。
+- 线程出错时，同一请求用主线程回退重试一次。
 
-- 条件变化时终止旧线程，约 300ms 防抖后用新线程重启。
-- 每次结果同时包含 6 位和 5 位两种排序，切换排序不重算。
-- 开始 3 秒内完成则只渲染最终结果；否则渲染一次临时前 N（默认 20），之后仅提示可更新，由用户点击替换。
-- 完成后后台线程保留结果，“加载更多”直接取，不重新计算。
-- 排除数字或偏好在推算页变化时，回到顾问页再计算。
-- 偏好之间有冲突时不启动计算。
+### 10.5 `file://` 限制与后台线程
 
-### 10.5 `file://` 限制
+`file://` 页面上 `new Worker('x.js')` 在 Chromium 抛 `SecurityError`。因此用 **Blob URL**：`buildWorkerSource` 把 `Scoring.factory`、`Ranking.factory`、`driveJob`、`workerMain` 用 `toString()` 拼成源码，这些函数必须自包含。环境没有 `Worker` 时直接用主线程分片计算（每片约 30 ms）。
 
-项目支持直接打开 `index.html`。Chromium 实测：`file://` 页面用 `new Worker('x.js')` 抛 `SecurityError`，用 **Blob URL** 创建的 Worker 可以运行。可选做法：
-
-1. 由主线程把核心函数源码拼成 Blob（例如从 UMD 工厂函数序列化），保持无构建；
-2. 主线程分片计算作为回退。
-
-Firefox、Safari 和手机浏览器尚未验证。
+已验证后台线程在 `file://` 和 HTTP 下可用：Chromium 158、Firefox 153 ESR、WebKitGTK 2.52（均为 Linux）。Safari 与手机浏览器未验证。
 
 ---
 
-## 11. 相对现状的改动清单
+## 11. 风险与未验证项
 
-| 位置 | 改动 |
-|---|---|
-| `DEFAULT_RULES` | 顺子默认关闭；`forbidDigit4` 由排除名单取代；界面不再允许关闭 3 连规则；去掉 `ruleScope`，固定只检查自选尾号 |
-| `recommendStrategies`、`generateCandidateTails`、现有加权评分 | 由全量计算和新评分取代 |
-| `findMotifRuns` 与组合类型下拉 | 由字母模板匹配取代 |
-| `analyzeCardPatterns` | 评分范围固定第 9–16 位；移除后 10 位统计 |
-| `applyPreset` | 不再写中行规则 |
-| `REGION_PRESETS` | 按 [REGION-CODES.md](REGION-CODES.md) 重建 |
-| `index.html` | 删除密度勾选框、“排除 4”、`#ruleScopeSelect` 和 `#ruleIdentical`（改为说明文字）；预设改为吉利86、0/1、520；新增单项重复、五连、模板输入、偏好摘要与清空按钮、排除数字控件、隐藏开关、5 位排序切换；删除结果表“派发位”列；子串 `maxlength` 改 8；合规开关默认勾选；顺子默认“不限制” |
-| 推算页 | 评分排序、得分与标签、偏好摘要与清空；手动输入（至少 5 位）与偏好修改 0.5 秒防抖；排除号码灰色标识；两个隐藏开关只作用于本页 |
-| 顾问卡片 | 按 SPEC 第 7 节重做，移除综合分与号池表现 |
-| 卡面预览 | 修正 5 位模式分段与图例 |
-| 页面文案 | 副标题、字段提示、规则说明中与旧行为有关的描述同步更新 |
-
----
-
-## 12. 测试策略（建议）
-
-- 保留 Luhn、识别、推算类用例；`recommendStrategies` 场景用例需按新排名重写（号码事实断言可保留）。默认规则变化后检查依赖默认值的用例。
-- 新增：单卡评分表驱动用例；冲突判定矩阵；模板匹配（含地区位无解）；快速算法与朴素实现对拍；排名并列与跳号。
-- 参考基准（地区位 `01`，偏好 6、8，四连及以上 + ABAB，按 SPEC 第 6 节、单项重复与顺子回文未选）：
-
-| 断言 | 期望 |
-|---|---|
-| 最佳号码达标 ≥2 的尾号数 | 6 位 245，5 位 333 |
-| `668686` | 6 位第 1，不并列；分布 (3,100%)×1、(1,87.5%)×2、(1,75%)×7 |
-| `686686` | 6 位第 9，同分 4 个；分布 (2,100%)×1、(0,87.5%)×2、(0,75%)×7 |
-| `66868` | 5 位两种排序均为第 1，同分 2 个；整组均值 1.03 项、70% |
-| `88686` | 最佳优先第 5；整组优先第 3，同分 2 个 |
-
-- 完整的验收基准见 [tasks/fixtures](tasks/fixtures/)。
-- 界面：浏览器脚本验证两页联动、持久化、异步提示和手机宽度布局。
-
----
-
-## 13. 风险与未决项
-
-- 低端手机上最慢场景可能超过 30 秒。
-- `file://` 下后台线程方案在非 Chromium 浏览器上的行为未知。
-- 长按在手机上可能触发系统菜单或误触，需要实测。
+- 低端手机上最慢场景可能超过 30 秒，没有真机数据。
+- 长按在手机上可能触发系统菜单或误触，只用 Chromium 触摸模拟验证过。
+- Safari、手机浏览器未验证。
 - 产品层面的结论记录见 [SPEC.md 第 14 节](SPEC.md#14-待确认事项)，目前没有待确认事项。
