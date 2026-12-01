@@ -12,7 +12,7 @@
 |---|---|
 | [docs/SPEC.md](docs/SPEC.md) | 产品行为的**唯一依据** |
 | [docs/DESIGN.md](docs/DESIGN.md) | 视觉与界面设计；改界面前必读 |
-| [docs/REGION-CODES.md](docs/REGION-CODES.md) | 地区位参考清单的来源与内容 |
+| [docs/REGION-CODES.md](docs/REGION-CODES.md) | 地区位参考清单（仓库所有者维护） |
 | [docs/tasks/README.md](docs/tasks/README.md) | **开发任务与执行流程**；做开发时从这里开始 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 现状代码与目标架构 |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | 决策原因与已废弃方案 |
@@ -32,6 +32,7 @@ node --test tests/*.test.js
 - `scripts/card-rules.js` 及新增的核心模块只放纯逻辑，不访问 DOM；保持浏览器与 Node 通用。
 - DOM 操作只在界面脚本中；用 `textContent` 写入动态内容。
 - 两空格缩进、单引号、语句末尾分号，沿用现有风格。
+- 不设计需要与单击区分的双击交互（会拖慢单击响应）。
 - 不引入框架、打包器或第三方依赖，除非得到明确同意。
 - 保持直接打开 `index.html` 可用（注意 `file://` 对 Worker 的限制，见 ARCHITECTURE 10.5）。
 

@@ -64,7 +64,7 @@ state = {
 | `findConflicts(preferences, excluded)` | 返回冲突对数组 `[{a, b}]`，无冲突为 `[]` |
 | `serialize(state)` / `deserialize(text)` | 持久化格式 |
 
-结构项写法：`{kind:'identical', n:4}`、`{kind:'template', t:'ABAB'}`、`{kind:'straight'}`、`{kind:'palindrome'}`、`{kind:'substring', s:'520'}`、`{kind:'singleRepeat'}`；`findConflicts` 里另用 `{kind:'excluded', digit:'5'}`。
+结构项写法：`{kind:'identical', n:4}`、`{kind:'template', t:'ABAB'}`、`{kind:'straight'}`、`{kind:'palindrome'}`、`{kind:'substring', s:'520'}`；`findConflicts` 里另用 `{kind:'excluded', digit:'5'}`。
 
 `findConflicts` 的内容：所选结构项两两 `isCompatible` 为 `false` 的组合；子串含某个排除数字时，每个这样的数字给一对 `{a: 子串项, b: 排除项}`。偏好数字不参与。
 
@@ -74,7 +74,7 @@ state = {
 
 | 键 | 内容 |
 |---|---|
-| `lucky86` | `digits ['6','8']`、`identical 4` |
+| `lucky86` | `digits ['6','8']`、`singleRepeat true`、`identical 4` |
 | `geek01` | `digits ['0','1']`、`identical 4`、`template 'ABAB'` |
 | `sub520` | `digits ['7']`、`identical 4`、`substring '520'` |
 
@@ -82,11 +82,10 @@ state = {
 
 | 动作 | 效果 |
 |---|---|
-| `{type:'preferDigit', digit}` | 加入偏好；若在排除名单中先解除。已是偏好时返回原状态 |
-| `{type:'excludeDigit', digit}` | 加入排除名单，并从偏好数字移除。已排除时返回原状态 |
-| `{type:'resetDigit', digit}` | 从偏好和排除名单中移除。两者都不含时返回原状态 |
+| `{type:'toggleDigit', digit}` | 已是偏好则移除；否则加入偏好，若在排除名单中先解除 |
+| `{type:'toggleExcluded', digit}` | 已排除则解除（不恢复任何旧偏好）；否则加入排除名单，并从偏好数字移除 |
 | `{type:'clearDigits'}` | `digits=[]`，`cardHead=false`，排除名单不变 |
-| `{type:'addExcluded', digits:'45'}` | 对每个数字字符执行 `excludeDigit`（忽略非数字） |
+| `{type:'addExcluded', digits:'45'}` | 把每个数字加入排除名单并从偏好数字移除；已排除的保持排除，忽略非数字 |
 | `{type:'removeExcluded', digit}` | 解除；本来没有时返回原状态 |
 | `{type:'setFlag', key, value}` | `key` 为 `singleRepeat`、`straight`、`palindrome` |
 | `{type:'setIdentical', value}` | `null`、3、4、5 |
@@ -104,7 +103,7 @@ state = {
 
 ### 兼容判定
 
-- `singleRepeat` 只与“长度 8 且每个字母恰好出现 2 次”的模板不兼容，与其他结构项兼容。
+- 单项重复不是结构项，不参与冲突检测，可与任何偏好同时存在。
 - 其余各项按“是否存在满足两者的 8 位数字串”判定：
   - 连号 n：某处连续 n 位相同。
   - 模板：相同字母同数字、不同字母不同数字；8 位模板占满整串，短模板在任意连续位置。
@@ -130,19 +129,19 @@ state = {
 
 1. [fixtures/compat.json](fixtures/compat.json) 的每个 `pairs`：`isCompatible(a, b)` 与 `isCompatible(b, a)` 都等于 `compatible`。
 2. 每个 `jointOnly`：其中两两 `isCompatible` 为 `true`，合成 `preferences` 后 `isSatisfiable` 为 `false`。
-3. 单项重复：与 `ABCDABCD`、`AABBCCDD`、`ABABCDCD` 不兼容；与 `ABABABAB`、`AABBAABB`、`ABAB` 兼容。
+3. 单项重复不产生冲突：`singleRepeat` 分别搭配 `ABCDABCD`、`AABBCCDD`、`ABABCDCD` 时 `findConflicts` 为 `[]`。
 4. 动作序列（从空偏好开始，地区位 `01`）：
 
 | 起始 | 动作 | 结果 |
 |---|---|---|
-| digits 6,8 | `excludeDigit 6` | digits `['8']`，excluded `['6']` |
-| 上一步之后 | `resetDigit 6` | digits `['8']`，excluded `[]`（6 不恢复为偏好） |
-| excluded 5 | `preferDigit 5` | digits `['5']`，excluded `[]` |
-| digits 6 | `preferDigit 6` | 返回原状态 |
-| digits 6 | `resetDigit 6` | digits `[]` |
-| substring `520` | `excludeDigit 2` | substring `'520'`，excluded `['2']`，`findConflicts` 非空 |
+| digits 6,8 | `toggleExcluded 6` | digits `['8']`，excluded `['6']` |
+| 上一步之后 | `toggleExcluded 6` | digits `['8']`，excluded `[]`（6 不恢复为偏好） |
+| excluded 5 | `toggleDigit 5` | digits `['5']`，excluded `[]` |
+| digits 6 | `toggleDigit 6` | digits `[]` |
+| digits 5、excluded 4 | `addExcluded '45'` | digits `[]`，excluded `['4','5']` |
+| substring `520` | `toggleExcluded 2` | substring `'520'`，excluded `['2']`，`findConflicts` 非空 |
 | excluded 5 | `setSubstring '520'` | excluded `['5']`，substring `'520'`，`findConflicts` 非空 |
-| identical 4、palindrome、singleRepeat、straight | `setTemplate 'ABCDABCD'` | 其他字段全部保留；`findConflicts` 里模板分别与连号、回文、单项重复成对，不与顺子成对 |
+| identical 4、palindrome、singleRepeat、straight | `setTemplate 'ABCDABCD'` | 其他字段全部保留；`findConflicts` 里模板分别与连号、回文成对，不与顺子、单项重复成对 |
 | template `ABCABC` | `setIdentical 5` | 两项都保留，`findConflicts` 非空 |
 | template `AABBCCDD` | `setFlag straight true` | 两项都保留，`findConflicts` 非空 |
 | excluded 0,5；substring `99` | `applyPreset 'geek01'` | `preferences` 等于预设（子串清空）；excluded `['5']` |

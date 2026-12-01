@@ -417,40 +417,40 @@
    "id": "S11",
    "name": "首次打开默认值（吉利86预设）",
    "region": "01",
-   "preferences": {"digits": ["6", "8"], "singleRepeat": false, "straight": false, "palindrome": false, "identical": 4, "template": null, "substring": ""},
+   "preferences": {"digits": ["6", "8"], "singleRepeat": true, "straight": false, "palindrome": false, "identical": 4, "template": null, "substring": ""},
    "excluded": [],
-   "degreeCount": 1,
+   "degreeCount": 2,
    "total6": 963090,
    "total5": 97200,
    "tail6": {
     "top": [
-     {"rank": 1, "tied": 4, "tail": "668686", "bestCard": "2233000166668686", "bestTags": "8位偏好数字 · 四连", "distribution": [{"zero": false, "hits": 2, "degreeSum": 8, "count": 1}, {"zero": false, "hits": 0, "degreeSum": 7, "count": 2}, {"zero": false, "hits": 0, "degreeSum": 6, "count": 7}]},
-     {"rank": 1, "tied": 4, "tail": "668868", "bestCard": "2233000166668868", "bestTags": "8位偏好数字 · 四连", "distribution": [{"zero": false, "hits": 2, "degreeSum": 8, "count": 1}, {"zero": false, "hits": 0, "degreeSum": 7, "count": 2}, {"zero": false, "hits": 0, "degreeSum": 6, "count": 7}]},
-     {"rank": 1, "tied": 4, "tail": "886688", "bestCard": "2233000188886688", "bestTags": "8位偏好数字 · 四连", "distribution": [{"zero": false, "hits": 2, "degreeSum": 8, "count": 1}, {"zero": false, "hits": 0, "degreeSum": 7, "count": 2}, {"zero": false, "hits": 0, "degreeSum": 6, "count": 7}]}
+     {"rank": 1, "tied": 3, "tail": "668686", "bestCard": "2233000166668686", "bestTags": "8位偏好数字 · 6个6 · 四连", "distribution": [{"zero": false, "hits": 2, "degreeSum": 14, "count": 1}, {"zero": false, "hits": 0, "degreeSum": 11, "count": 2}, {"zero": false, "hits": 0, "degreeSum": 10, "count": 7}]},
+     {"rank": 1, "tied": 3, "tail": "886688", "bestCard": "2233000188886688", "bestTags": "8位偏好数字 · 6个8 · 四连", "distribution": [{"zero": false, "hits": 2, "degreeSum": 14, "count": 1}, {"zero": false, "hits": 0, "degreeSum": 11, "count": 2}, {"zero": false, "hits": 0, "degreeSum": 10, "count": 7}]},
+     {"rank": 1, "tied": 3, "tail": "886886", "bestCard": "2233000188886886", "bestTags": "8位偏好数字 · 6个8 · 四连", "distribution": [{"zero": false, "hits": 2, "degreeSum": 14, "count": 1}, {"zero": false, "hits": 0, "degreeSum": 11, "count": 2}, {"zero": false, "hits": 0, "degreeSum": 10, "count": 7}]}
     ],
     "named": [
-     {"rank": 1, "tied": 4, "tail": "668686", "bestCard": "2233000166668686", "bestTags": "8位偏好数字 · 四连", "distribution": [{"zero": false, "hits": 2, "degreeSum": 8, "count": 1}, {"zero": false, "hits": 0, "degreeSum": 7, "count": 2}, {"zero": false, "hits": 0, "degreeSum": 6, "count": 7}]},
-     {"rank": 8854, "tied": 7, "tail": "886868", "bestCard": "2233000156886868", "bestTags": "7位偏好数字", "distribution": [{"zero": false, "hits": 0, "degreeSum": 7, "count": 4}, {"zero": false, "hits": 0, "degreeSum": 6, "count": 6}]}
+     {"rank": 1, "tied": 3, "tail": "668686", "bestCard": "2233000166668686", "bestTags": "8位偏好数字 · 6个6 · 四连", "distribution": [{"zero": false, "hits": 2, "degreeSum": 14, "count": 1}, {"zero": false, "hits": 0, "degreeSum": 11, "count": 2}, {"zero": false, "hits": 0, "degreeSum": 10, "count": 7}]},
+     {"rank": 8862, "tied": 1, "tail": "886868", "bestCard": "2233000180886868", "bestTags": "7位偏好数字 · 5个8", "distribution": [{"zero": false, "hits": 0, "degreeSum": 12, "count": 2}, {"zero": false, "hits": 0, "degreeSum": 11, "count": 2}, {"zero": false, "hits": 0, "degreeSum": 10, "count": 6}]}
     ]
    },
    "tail5best": {
     "top": [
-     {"rank": 1, "tied": 7, "tail": "66868", "bestCard": "2233000186666868", "bestTags": "8位偏好数字 · 四连", "best": {"zero": false, "hits": 2, "degreeSum": 8}, "bestCount": 1, "sumHits": 3, "sumDegree": 560},
-     {"rank": 1, "tied": 7, "tail": "68686", "bestCard": "2233000166668686", "bestTags": "8位偏好数字 · 四连", "best": {"zero": false, "hits": 2, "degreeSum": 8}, "bestCount": 1, "sumHits": 3, "sumDegree": 560},
-     {"rank": 1, "tied": 7, "tail": "68868", "bestCard": "2233000166668868", "bestTags": "8位偏好数字 · 四连", "best": {"zero": false, "hits": 2, "degreeSum": 8}, "bestCount": 1, "sumHits": 3, "sumDegree": 560}
+     {"rank": 1, "tied": 1, "tail": "88688", "bestCard": "2233000168888688", "bestTags": "8位偏好数字 · 6个8 · 四连", "best": {"zero": false, "hits": 2, "degreeSum": 14}, "bestCount": 1, "sumHits": 3, "sumDegree": 990},
+     {"rank": 2, "tied": 4, "tail": "68686", "bestCard": "2233000166668686", "bestTags": "8位偏好数字 · 6个6 · 四连", "best": {"zero": false, "hits": 2, "degreeSum": 14}, "bestCount": 1, "sumHits": 3, "sumDegree": 892},
+     {"rank": 2, "tied": 4, "tail": "86688", "bestCard": "2233000188886688", "bestTags": "8位偏好数字 · 6个8 · 四连", "best": {"zero": false, "hits": 2, "degreeSum": 14}, "bestCount": 1, "sumHits": 3, "sumDegree": 892}
     ],
     "named": [
-     {"rank": 8, "tied": 1, "tail": "66866", "bestCard": "2233000168866866", "bestTags": "8位偏好数字", "best": {"zero": false, "hits": 1, "degreeSum": 8}, "bestCount": 2, "sumHits": 3, "sumDegree": 560}
+     {"rank": 10, "tied": 1, "tail": "66866", "bestCard": "2233000168866866", "bestTags": "8位偏好数字 · 5个6", "best": {"zero": false, "hits": 1, "degreeSum": 13}, "bestCount": 3, "sumHits": 3, "sumDegree": 990}
     ]
    },
    "tail5group": {
     "top": [
-     {"rank": 1, "tied": 7, "tail": "66868", "bestCard": "2233000186666868", "bestTags": "8位偏好数字 · 四连", "best": {"zero": false, "hits": 2, "degreeSum": 8}, "bestCount": 1, "sumHits": 3, "sumDegree": 560},
-     {"rank": 1, "tied": 7, "tail": "68686", "bestCard": "2233000166668686", "bestTags": "8位偏好数字 · 四连", "best": {"zero": false, "hits": 2, "degreeSum": 8}, "bestCount": 1, "sumHits": 3, "sumDegree": 560},
-     {"rank": 1, "tied": 7, "tail": "68868", "bestCard": "2233000166668868", "bestTags": "8位偏好数字 · 四连", "best": {"zero": false, "hits": 2, "degreeSum": 8}, "bestCount": 1, "sumHits": 3, "sumDegree": 560}
+     {"rank": 1, "tied": 1, "tail": "88688", "bestCard": "2233000168888688", "bestTags": "8位偏好数字 · 6个8 · 四连", "best": {"zero": false, "hits": 2, "degreeSum": 14}, "bestCount": 1, "sumHits": 3, "sumDegree": 990},
+     {"rank": 2, "tied": 1, "tail": "66866", "bestCard": "2233000168866866", "bestTags": "8位偏好数字 · 5个6", "best": {"zero": false, "hits": 1, "degreeSum": 13}, "bestCount": 3, "sumHits": 3, "sumDegree": 990},
+     {"rank": 3, "tied": 1, "tail": "66868", "bestCard": "2233000186666868", "bestTags": "8位偏好数字 · 5个6 · 四连", "best": {"zero": false, "hits": 2, "degreeSum": 13}, "bestCount": 1, "sumHits": 3, "sumDegree": 893}
     ],
     "named": [
-     {"rank": 8, "tied": 1, "tail": "66866", "bestCard": "2233000168866866", "bestTags": "8位偏好数字", "best": {"zero": false, "hits": 1, "degreeSum": 8}, "bestCount": 2, "sumHits": 3, "sumDegree": 560}
+     {"rank": 2, "tied": 1, "tail": "66866", "bestCard": "2233000168866866", "bestTags": "8位偏好数字 · 5个6", "best": {"zero": false, "hits": 1, "degreeSum": 13}, "bestCount": 3, "sumHits": 3, "sumDegree": 990}
     ]
    }
   }
