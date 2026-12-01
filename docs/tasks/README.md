@@ -11,7 +11,7 @@
 | [T03](T03-scoring.md) | 评分模块 `scoring.js` | T02 | 完成 |
 | [T04](T04-ranking-engine.md) | 全量排名引擎 `ranking.js` | T03 | 完成 |
 | [T05](T05-scheduler.md) | 后台线程与调度 `scheduler.js` | T04 | 完成（待人工验证） |
-| [T06](T06-advisor-preferences.md) | 顾问页偏好面板，切换到新计算流程 | T05 | 未开始 |
+| [T06](T06-advisor-preferences.md) | 顾问页偏好面板，切换到新计算流程 | T05 | 完成（待人工验证） |
 | [T07](T07-advisor-results.md) | 顾问页结果展示，删除旧推荐逻辑 | T06 | 未开始 |
 | [T08](T08-generator.md) | 尾号推算页：评分、排除数字、两页联动 | T07 | 未开始 |
 | [T09](T09-wrap-up.md) | 卡面预览、文案、清理、文档与整体验收 | T08 | 未开始 |

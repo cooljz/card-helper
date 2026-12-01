@@ -73,9 +73,8 @@
           <div class="form-group">
             <label>⚡ 经典场景预设（1 键体验）</label>
             <div class="preset-row">
-              <button type="button" class="preset-chip active" data-preset="geek01">💻 0/1 极客复合</button>
-              <button type="button" class="preset-chip" data-preset="lucky67">🍀 6/7 吉利连号</button>
-              <button type="button" class="preset-chip" data-preset="straight">📈 跨界顺子</button>
+              <button type="button" class="preset-chip active" data-preset="lucky86">🍀 吉利86</button>
+              <button type="button" class="preset-chip" data-preset="geek01">💻 0/1 极客复合</button>
               <button type="button" class="preset-chip" data-preset="sub520">💝 520 纪念子串</button>
             </div>
           </div>
@@ -103,23 +102,26 @@
 
           <div class="form-group">
             <div class="label-row">
-              <label>1. 你偏爱哪些数字？（可多选，不选则全数字优选）</label>
-              <button type="button" class="chip-btn" id="clearDigitsBtn">清空数字</button>
+              <label>1. 你偏爱哪些数字？</label>
+              <div class="label-actions">
+                <button type="button" class="chip-btn" id="cardHeadBtn" aria-pressed="false">沿用卡头</button>
+                <button type="button" class="chip-btn" id="clearDigitsBtn">清空数字</button>
+              </div>
             </div>
             <div class="digit-picker" id="digitPicker" role="group" aria-label="偏好数字选择">
-              <button type="button" class="digit-btn active" data-digit="0">0</button>
-              <button type="button" class="digit-btn active" data-digit="1">1</button>
-              <button type="button" class="digit-btn" data-digit="2">2</button>
-              <button type="button" class="digit-btn" data-digit="3">3</button>
-              <button type="button" class="digit-btn" data-digit="4">4</button>
-              <button type="button" class="digit-btn" data-digit="5">5</button>
-              <button type="button" class="digit-btn" data-digit="6">6</button>
-              <button type="button" class="digit-btn" data-digit="7">7</button>
-              <button type="button" class="digit-btn" data-digit="8">8</button>
-              <button type="button" class="digit-btn" data-digit="9">9</button>
+              <button type="button" class="digit-btn" data-digit="0" aria-label="数字 0，未选">0</button>
+              <button type="button" class="digit-btn" data-digit="1" aria-label="数字 1，未选">1</button>
+              <button type="button" class="digit-btn" data-digit="2" aria-label="数字 2，未选">2</button>
+              <button type="button" class="digit-btn" data-digit="3" aria-label="数字 3，未选">3</button>
+              <button type="button" class="digit-btn" data-digit="4" aria-label="数字 4，未选">4</button>
+              <button type="button" class="digit-btn" data-digit="5" aria-label="数字 5，未选">5</button>
+              <button type="button" class="digit-btn" data-digit="6" aria-label="数字 6，未选">6</button>
+              <button type="button" class="digit-btn" data-digit="7" aria-label="数字 7，未选">7</button>
+              <button type="button" class="digit-btn" data-digit="8" aria-label="数字 8，未选">8</button>
+              <button type="button" class="digit-btn" data-digit="9" aria-label="数字 9，未选">9</button>
             </div>
             <p class="field-hint">
-              只选数字不选模式时，默认追求所选数字在后 8–10 位的最高出现密度。
+              左键偏好，右键排除（触摸设备可长按），再次操作取消。偏好数字在后 8 位出现越多排名越靠前。
             </p>
           </div>
 
@@ -127,37 +129,54 @@
             <label>2. 叠加排列模式（可多选）</label>
             <div class="pattern-list">
               <label class="pattern-item">
-                <input type="checkbox" id="patDensity" checked />
-                <span>🎯 偏好数字高密度（选定数字尽量多）</span>
+                <input type="checkbox" id="patSingleRepeat" checked />
+                <span>🔁 单项重复</span>
               </label>
 
               <div class="pattern-item pattern-with-select">
                 <label class="pattern-check-label">
                   <input type="checkbox" id="patIdentical" checked />
-                  <span>🔁 跨界连号</span>
+                  <span>🎯 连号</span>
                 </label>
                 <select id="patIdenticalLen" aria-label="目标连号长度">
-                  <option value="4" selected>四连及以上 (AAAA)</option>
-                  <option value="3">三连及以上 (AAA)</option>
+                  <option value="3">三连及以上</option>
+                  <option value="4" selected>四连及以上</option>
+                  <option value="5">五连及以上</option>
                 </select>
               </div>
 
-              <div class="pattern-item pattern-with-select">
+              <div class="pattern-item pattern-with-select pattern-template-row">
                 <label class="pattern-check-label">
-                  <input type="checkbox" id="patMotif" checked />
+                  <input type="checkbox" id="patTemplate" />
                   <span>🔄 组合重复</span>
                 </label>
-                <select id="patMotifType" aria-label="组合重复类型">
-                  <option value="any">任意重复 (ABAB/AABB)</option>
-                  <option value="ABAB" selected>ABAB 交替</option>
-                  <option value="AABB">AABB 成对</option>
-                  <option value="ABCABC">ABCABC 三元</option>
-                </select>
+                <div class="template-controls">
+                  <select id="patTemplateType" aria-label="组合重复模板">
+                    <option value="ABAB">ABAB</option>
+                    <option value="AABB">AABB</option>
+                    <option value="ABCABC">ABCABC</option>
+                    <option value="ABCDABCD">ABCDABCD</option>
+                    <option value="ABABABAB">ABABABAB</option>
+                    <option value="AABBAABB">AABBAABB</option>
+                    <option value="ABABCDCD">ABABCDCD</option>
+                    <option value="AABBCCDD">AABBCCDD</option>
+                    <option value="custom">自定义</option>
+                  </select>
+                  <input
+                    id="patTemplateInput"
+                    type="text"
+                    maxlength="8"
+                    placeholder="4–8个字母"
+                    autocomplete="off"
+                    hidden
+                  />
+                  <span id="patTemplateHint" class="template-hint" hidden>需 4–8 个字母</span>
+                </div>
               </div>
 
               <label class="pattern-item">
                 <input type="checkbox" id="patSequential" />
-                <span>📈 顺子（优先找跨界成顺子）</span>
+                <span>📈 顺子</span>
               </label>
 
               <label class="pattern-item">
@@ -174,17 +193,13 @@
                   id="patSubstringInput"
                   type="text"
                   inputmode="numeric"
-                  maxlength="6"
+                  maxlength="8"
                   placeholder="如 520"
                   autocomplete="off"
                 />
               </div>
             </div>
           </div>
-
-          <button type="button" class="btn-primary btn-block" id="runAdvisorBtn">
-            🔍 生成推荐策略
-          </button>
         </div>
 
         <!-- 模式2：尾号推算与穷举 -->
@@ -252,12 +267,12 @@
               </select>
             </div>
 
-            <label class="checkbox-row">
+            <label class="checkbox-row generator-only" hidden>
               <input type="checkbox" id="ruleForbid4" />
               <span>个人偏好：排除包含数字 <code>4</code> 的组合</span>
             </label>
 
-            <label class="checkbox-row">
+            <label class="checkbox-row generator-only" hidden>
               <input type="checkbox" id="showOnlyCompliant" checked />
               <span>仅显示完全合规的卡号（推算表取消勾选可查看拦截原因）</span>
             </label>
@@ -301,6 +316,10 @@
 
           <div id="advisorStrategyTip" class="strategy-tip"></div>
           <div id="advisorFeedback" class="toast-inline" hidden></div>
+          <div id="advisorProvisionalBar" class="toast-inline provisional-bar" hidden>
+            <span id="advisorProvisionalText">临时排名</span>
+            <button type="button" class="btn-primary-soft" id="advisorApplyLatestBtn" hidden>更新排名</button>
+          </div>
           <div id="advisorList" class="strategy-list"></div>
           <div id="advisorEmptyState" class="empty-state" hidden>
             <p>当前偏好与规则下暂无匹配的推荐尾号，可尝试放宽顺子限制或增加偏好数字。</p>

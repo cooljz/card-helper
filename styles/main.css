@@ -25,6 +25,8 @@
   --warn-bg: #fef3c7;
   --danger: #b91c1c;
   --danger-bg: #fee2e2;
+  --excluded: #64748b;
+  --excluded-bg: #e2e8f0;
 
   --radius-lg: 16px;
   --radius-md: 10px;
@@ -675,6 +677,9 @@ select:focus {
   border-radius: var(--radius-md);
   cursor: pointer;
   transition: all 0.15s ease;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
 }
 
 .digit-btn:hover {
@@ -687,6 +692,57 @@ select:focus {
   border-color: var(--primary-dark);
   color: #ffffff;
   box-shadow: 0 3px 10px rgba(0, 161, 214, 0.25);
+}
+
+.digit-btn.excluded {
+  background: var(--excluded);
+  border-color: var(--excluded);
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.label-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.chip-btn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.template-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.template-controls input[type='text'] {
+  width: 145px;
+  font-size: 12.5px;
+  padding: 4px 8px;
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+}
+
+.template-hint {
+  font-size: 11.5px;
+  color: var(--danger);
+}
+
+.provisional-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.provisional-bar[hidden],
+.generator-only[hidden] {
+  display: none;
 }
 
 .pattern-list {

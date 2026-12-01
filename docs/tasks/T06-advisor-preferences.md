@@ -130,11 +130,12 @@ grep -nE "recommendStrategies|patDensity|runAdvisor" scripts/app.js index.html  
 
 ## 完成清单
 
-- [ ] 代码改动
-- [ ] 测试通过
+- [x] 代码改动
+- [x] 测试通过
 - [ ] 浏览器验收 1–15
-- [ ] 状态表已更新
+- [x] 状态表已更新
 
 ## 实现记录
 
-（实现者填写）
+- 实际做法：更新 `index.html`、`styles/main.css` 与 `scripts/app.js`，将顾问页偏好面板接入 `BocPreferences`（含右键/500ms 触摸长按排除、沿用卡头、自定义模板与子串 1s/失焦防抖、`localStorage['boc2233.state']` 持久化），并使用 `BocScheduler` 驱动全量计算与最简结果列表。
+- 未能验证的项目：浏览器交互验收 1–15（无头浏览器命令挂起，待人工在浏览器中核对）。
