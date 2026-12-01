@@ -149,9 +149,10 @@ code {
 }
 
 .card-digits {
+  --preview-gap: 12px;
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--preview-gap);
   font-family: var(--font-mono);
   font-size: 22px;
   font-weight: 700;
@@ -184,6 +185,25 @@ code {
 
 .card-digits .seg-tail {
   color: #6ee7b7;
+}
+
+/* Assigned digits and the start of the tail share the third group of four. */
+.card-digits .seg-assigned {
+  padding-right: 0;
+  border-radius: 8px 0 0 8px;
+}
+
+.card-digits .seg-group {
+  display: inline-flex;
+}
+
+.card-digits .seg-tail {
+  padding-left: 0;
+  border-radius: 0 8px 8px 0;
+}
+
+.card-digits .group-start {
+  margin-left: var(--preview-gap);
 }
 
 .card-legend {
@@ -892,28 +912,6 @@ select:focus {
   padding: 4px 8px;
 }
 
-.btn-primary {
-  border: none;
-  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-  color: #ffffff;
-  border-radius: var(--radius-md);
-  padding: 11px 16px;
-  font-size: 14.5px;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 161, 214, 0.28);
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
-}
-
-.btn-primary:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(0, 161, 214, 0.35);
-}
-
-.btn-block {
-  width: 100%;
-}
-
 .btn-primary-soft {
   border: 1px solid #bae6fd;
   background: var(--primary-soft);
@@ -1223,7 +1221,7 @@ select:disabled {
   }
 
   .card-digits {
+    --preview-gap: 8px;
     font-size: 18px;
-    gap: 8px;
   }
 }

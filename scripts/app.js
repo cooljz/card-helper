@@ -26,6 +26,10 @@
     previewRegion: document.getElementById('previewRegion'),
     previewAssigned: document.getElementById('previewAssigned'),
     previewTail: document.getElementById('previewTail'),
+    previewTailHead: document.getElementById('previewTailHead'),
+    previewTailEnd: document.getElementById('previewTailEnd'),
+    legendAssigned: document.getElementById('legendAssigned'),
+    legendTail: document.getElementById('legendTail'),
 
     // Advisor controls
     presetButtons: document.querySelectorAll('.preset-chip'),
@@ -217,32 +221,36 @@
     document.body.removeChild(ta);
   }
 
+  // Digits 9-16 split by tail length, keeping the real 4-4-4-4 grouping.
+  function paintPreview(tailLength, assigned, tail) {
+    const assignedRange = tailLength === 5 ? '9–11' : '9–10';
+    const tailRange = tailLength === 5 ? '12–16' : '11–16';
+    els.previewAssigned.textContent = assigned;
+    els.previewTailHead.textContent = tail.slice(0, -4);
+    els.previewTailEnd.textContent = tail.slice(-4);
+    els.legendAssigned.textContent = `${assignedRange} 系统派发`;
+    els.legendTail.textContent = `${tailRange} 自选（末位校验）`;
+    els.previewAssigned.title = `第${assignedRange.replace('–', '-')}位：系统派发位`;
+    els.previewTail.title = `第${tailRange.replace('–', '-')}位：自选尾号（第16位为校验位）`;
+  }
+
   function updateCardPreview() {
-    const region = (state.region + '__').slice(0, 2);
-    els.previewRegion.textContent = region;
+    els.previewRegion.textContent = (state.region + '__').slice(0, 2);
 
     if (activeTab === 'advisor') {
-      const list = advisorItems();
-      if (list.length > 0) {
-        const best = list[0].bestCard;
-        els.previewAssigned.textContent = best.slice(8, 16 - list[0].tail.length);
-        els.previewTail.textContent = list[0].tail;
+      const length = activeSubTab === 'tail5' ? 5 : 6;
+      const first = advisorItems()[0];
+      if (first) {
+        paintPreview(length, first.bestCard.slice(8, 16 - length), first.tail);
       } else {
-        els.previewAssigned.textContent = '??';
-        els.previewTail.textContent = activeSubTab === 'tail5' ? '_____' : '______';
+        paintPreview(length, '?'.repeat(8 - length), '_'.repeat(length));
       }
       return;
     }
 
-    const tailRaw = Rules.sanitizeDigits(els.tailInput.value).replace(/\*/g, '?');
-    const mode = detectTailMode(tailRaw);
-    els.previewAssigned.textContent = '??';
-
-    if (mode === 'tail5_last') {
-      els.previewTail.textContent = '?' + tailRaw;
-    } else {
-      els.previewTail.textContent = (tailRaw + '______').slice(0, 6);
-    }
+    const typed = Rules.sanitizeDigits(els.tailInput.value).replace(/\*/g, '?');
+    if (typed.length === 5) paintPreview(5, '???', typed);
+    else paintPreview(6, '??', (typed + '______').slice(0, 6));
   }
 
   function createSegmentNode(text, className) {
