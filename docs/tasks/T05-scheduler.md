@@ -145,11 +145,12 @@ node --test tests/*.test.js
 
 ## 完成清单
 
-- [ ] 模块与导出
-- [ ] 测试 1–3 通过
+- [x] 模块与导出
+- [x] 测试 1–3 通过
 - [ ] 浏览器验收
-- [ ] 状态表已更新
+- [x] 状态表已更新
 
 ## 实现记录
 
-（实现者填写）
+- 实际做法：新增纯逻辑 UMD 模块 `scripts/scheduler.js`（导出 `BocScheduler`），实现 `buildWorkerSource`、`createWorkerRunner`、`createLocalRunner` 与 `createScheduler`，并在 `index.html` 按序引入所有脚本；新增 `tests/scheduler.test.js` 覆盖 `node:vm` 隔离 Worker 执行、本地 runner 及防抖/临时排名/翻页/过期回调/回退状态机。
+- 未能验证的项目：真实浏览器环境下 `createWorkerRunner` 与 `setInterval` 并发验收（无头浏览器命令挂起，待人工在浏览器中验证）。
