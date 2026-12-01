@@ -161,11 +161,17 @@ node tests/bench-ranking.js
 
 ## 完成清单
 
-- [ ] 模块与导出
-- [ ] 测试 1–7 通过
-- [ ] 基准测试结果记入实现记录
-- [ ] 状态表已更新
+- [x] 模块与导出
+- [x] 测试 1–7 通过
+- [x] 基准测试结果记入实现记录
+- [x] 状态表已更新
 
 ## 实现记录
 
-（实现者填写）
+- 实际做法：新增自包含 UMD 模块 `scripts/ranking.js`（导出 `BocRanking` 及 `factory`）、`tests/ranking.test.js`、`tests/bench-ranking.js`。使用 TypedArray 存储 6 位（1,000,000）与 5 位（100,000）聚合值，`results` 按最高单卡键分桶后仅对必要桶排序，循环内零字符串与对象分配。
+- 基准测试实测（Node v18.20.4）：
+  - S1：compute=725ms, results(20)=100ms
+  - S2：compute=810ms, results(20)=79ms
+  - S7：compute=987ms, results(20)=70ms
+  - S8：compute=652ms, results(20)=83ms
+  - 重负载场景：compute=1899ms, results(20)=61ms
