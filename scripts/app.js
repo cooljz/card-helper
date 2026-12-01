@@ -24,7 +24,10 @@
 
     previewRegion: document.getElementById('previewRegion'),
     previewAssigned: document.getElementById('previewAssigned'),
-    previewTail: document.getElementById('previewTail'),
+    previewTailHead: document.getElementById('previewTailHead'),
+    previewTailRest: document.getElementById('previewTailRest'),
+    legendAssigned: document.getElementById('legendAssigned'),
+    legendTail: document.getElementById('legendTail'),
 
     // Advisor controls
     presetButtons: document.querySelectorAll('.preset-chip'),
@@ -289,34 +292,56 @@
     return bucket && Array.isArray(bucket.items) ? bucket.items : [];
   }
 
+  function setPreviewSegments(region, assigned, tail, isTail5) {
+    els.previewRegion.textContent = region;
+    els.previewAssigned.textContent = assigned;
+    const headLen = isTail5 ? 1 : 2;
+    els.previewTailHead.textContent = tail.slice(0, headLen);
+    els.previewTailRest.textContent = tail.slice(headLen);
+
+    const assignedTitle = isTail5 ? '第9-11位：系统派发位' : '第9-10位：系统派发位';
+    const tailTitle = isTail5
+      ? '第12-16位：自选尾号（第16位为校验位）'
+      : '第11-16位：自选尾号（第16位为校验位）';
+    els.previewAssigned.title = assignedTitle;
+    els.previewTailHead.title = tailTitle;
+    els.previewTailRest.title = tailTitle;
+    els.legendAssigned.textContent = isTail5 ? '9–11 系统派发' : '9–10 系统派发';
+    els.legendTail.textContent = isTail5 ? '12–16 自选（末位校验）' : '11–16 自选（末位校验）';
+  }
+
   function updateCardPreview() {
     if (activeTab === 'advisor') {
       const region = (state.region + '__').slice(0, 2);
-      els.previewRegion.textContent = region;
-
+      const isTail5 = activeSubTab === 'tail5';
       const list = !advisorBlockMessage ? getActiveAdvisorList() : [];
       if (list && list.length > 0) {
         const bestCard = list[0].bestCard;
-        const tailLen = activeSubTab === 'tail5' ? 5 : 6;
-        els.previewAssigned.textContent = bestCard.slice(8, 16 - tailLen);
-        els.previewTail.textContent = bestCard.slice(16 - tailLen);
+        const tailLen = isTail5 ? 5 : 6;
+        setPreviewSegments(
+          region,
+          bestCard.slice(8, 16 - tailLen),
+          bestCard.slice(16 - tailLen),
+          isTail5
+        );
       } else {
-        els.previewAssigned.textContent = activeSubTab === 'tail5' ? '???' : '??';
-        els.previewTail.textContent = activeSubTab === 'tail5' ? '_____' : '______';
+        setPreviewSegments(
+          region,
+          isTail5 ? '???' : '??',
+          isTail5 ? '_____' : '______',
+          isTail5
+        );
       }
       return;
     }
 
     const region = (Rules.sanitizeDigits(els.regionInput.value) + '__').slice(0, 2);
-    const tailRaw = Rules.sanitizeDigits(els.tailInput.value).replace(/\*/g, '?');
-    const mode = detectTailMode(tailRaw);
-    els.previewRegion.textContent = region;
-    els.previewAssigned.textContent = '??';
-
-    if (mode === 'tail5_last') {
-      els.previewTail.textContent = '?' + tailRaw;
+    const tailRaw = Rules.sanitizeDigits(displayedTail).replace(/\*/g, '?');
+    const isTail5 = tailRaw.length === 5;
+    if (isTail5) {
+      setPreviewSegments(region, '???', tailRaw, true);
     } else {
-      els.previewTail.textContent = (tailRaw + '______').slice(0, 6);
+      setPreviewSegments(region, '??', (tailRaw + '______').slice(0, 6), false);
     }
   }
 
@@ -498,7 +523,7 @@
     if (activeSubTab === 'tail6') {
       els.advisorStrategyTip.className = 'strategy-tip tip-sniper';
       els.advisorStrategyTip.innerHTML =
-        '<strong>🎯 6位精准狙击实战提示：</strong>每个 6 位尾号全部合法组合只有 <strong>10 个</strong>，App 第一屏即展示全空间。<strong>请勿对同一个 6 位尾号反复点「换一组」</strong>，建议把每日 5 次机会分配给下方 Top 5 个不同尾号。';
+        '<strong>🎯 6位精准狙击实战提示：</strong>每个 6 位尾号全部合法组合只有 <strong>10 个</strong>，App 第一屏即展示全空间。<strong>请勿对同一个 6 位尾号反复点「换一组」</strong>，建议把每日 5 次机会分配给下方前 5 个不同尾号。';
     } else {
       els.advisorStrategyTip.className = 'strategy-tip tip-wide';
       els.advisorStrategyTip.innerHTML =

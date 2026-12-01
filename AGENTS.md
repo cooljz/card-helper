@@ -13,12 +13,9 @@
 | [docs/SPEC.md](docs/SPEC.md) | 产品行为的**唯一依据** |
 | [docs/DESIGN.md](docs/DESIGN.md) | 视觉与界面设计；改界面前必读 |
 | [docs/REGION-CODES.md](docs/REGION-CODES.md) | 地区位参考清单（仓库所有者维护） |
-| [docs/tasks/README.md](docs/tasks/README.md) | **开发任务与执行流程**；做开发时从这里开始 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 现状代码与目标架构 |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | 决策原因与已废弃方案 |
 | [docs/brainstorm-strategy-advisor.md](docs/brainstorm-strategy-advisor.md) | 原始设计稿，**历史参考**；与 SPEC 冲突时以 SPEC 为准 |
-
-**当前状态：SPEC 中的新设计尚未实现。** 代码仍是旧行为（见 ARCHITECTURE 第 2–5 节、SPEC 第 11 节）。
 
 ## 运行与测试
 
@@ -48,7 +45,6 @@ node --test tests/*.test.js
 
 ## 工作方式
 
-- 开发按 [docs/tasks/README.md](docs/tasks/README.md) 的流程逐个任务进行，在功能分支上提交，不直接合并到 `main`。
 - 改行为时同步更新 SPEC / ARCHITECTURE / README 和测试。
 - 文档与示例里的卡号、命中数必须用代码验算过。
 - 文档与测试示例统一使用北京的地区位 `01`，不用其他地区作例子。

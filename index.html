@@ -17,7 +17,7 @@
         </div>
         <h1>2233 万事达借记卡 · 选号策略顾问</h1>
         <p class="hero-subtitle">
-          输入喜欢的数字与排列模式，结合您的地区位（第 7–8 位）与系统派发位（第 9–10/11 位）的 Luhn 数学规律，主动为您推荐命中率最高的 5 位 / 6 位自选尾号策略。
+          设置偏好数字与排列模式，按您的地区位对全部合法尾号排名，找出该输入哪个 5 位或 6 位自选尾号。
         </p>
       </div>
 
@@ -30,14 +30,14 @@
         <div class="card-digits" id="cardPreviewDigits">
           <span class="seg seg-bin" title="第1-6位：固定卡BIN">2233</span>
           <span class="seg seg-bin-region" title="第5-6位固定00 + 第7-8位地区位">00<em id="previewRegion">01</em></span>
-          <span class="seg seg-assigned" id="previewAssigned" title="第9-10位：系统派发位">00</span>
-          <span class="seg seg-tail" id="previewTail" title="第11-16位：自选尾号（第16位为校验位）">001010</span>
+          <span class="seg seg-group3"><span class="seg-assigned" id="previewAssigned" title="第9-10位：系统派发位">00</span><span class="seg-tail" id="previewTailHead" title="第11-16位：自选尾号（第16位为校验位）">00</span></span>
+          <span class="seg seg-tail" id="previewTailRest" title="第11-16位：自选尾号（第16位为校验位）">1010</span>
         </div>
         <div class="card-legend">
           <span><i class="dot dot-bin"></i>1–6 固定 BIN</span>
           <span><i class="dot dot-region"></i>7–8 地区位</span>
-          <span><i class="dot dot-assigned"></i>9–10 系统派发</span>
-          <span><i class="dot dot-tail"></i>11–16 自选（末位校验）</span>
+          <span><i class="dot dot-assigned"></i><span id="legendAssigned">9–10 系统派发</span></span>
+          <span><i class="dot dot-tail"></i><span id="legendTail">11–16 自选（末位校验）</span></span>
         </div>
       </div>
     </header>
@@ -96,7 +96,7 @@
               </select>
             </div>
             <p class="field-hint">
-              策略引擎将根据您的地区位实时计算 Luhn 余数与跨界派发概率。
+              按您的地区位对全部合法尾号计算第 9–16 位的实际号码，请以中行 App 预约页实际显示的 7–8 位为准。
             </p>
           </div>
 
@@ -442,7 +442,7 @@
         <article class="info-card">
           <h3>2. 自选段拦截规则</h3>
           <ul>
-            <li><strong>禁止连续 3 个及以上相同数字</strong>：仅作用于自选输入段（允许 <code>00</code>、<code>66</code>、<code>77</code> 成对出现）。</li>
+            <li><strong>固定规则：禁止连续 3 个及以上相同数字</strong>：仅作用于自选尾号（允许 <code>00</code>、<code>66</code>、<code>77</code> 成对出现）。</li>
             <li><strong>顺子号限制</strong>：中行默认不限制顺子；如遇限制可在规则面板调整。</li>
             <li><strong>为什么依赖地区位</strong>：不同地区位下 Luhn 合法的派发位集合不同，直接决定能否跨界凑出 <code>7777</code> 或 <code>0000</code>。</li>
           </ul>
@@ -452,7 +452,7 @@
           <h3>3. 配合 App「换一组」实战</h3>
           <ul>
             <li><strong>每日 5 次 × 10 个号</strong>：App 每次展示 10 个候选号，每天最多看 50 个。</li>
-            <li><strong>6 位精准狙击</strong>：全部合法组合只有 10 个，第一屏即看完，<strong>切勿对同一 6 位尾号反复点「换一组」</strong>，应把 5 次机会分配给 5 个不同 Top 尾号。</li>
+            <li><strong>6 位精准狙击</strong>：全部合法组合只有 10 个，第一屏即看完，<strong>切勿对同一 6 位尾号反复点「换一组」</strong>，应把 5 次机会分配给 5 个不同靠前尾号。</li>
             <li><strong>5 位广域抗占用</strong>：共 100 个合法号，热门地区号被抢严重时可用「换一组」在同一尾号上抽样。</li>
           </ul>
         </article>
@@ -460,7 +460,7 @@
     </section>
 
     <footer class="site-footer">
-      <p>纯本地前端计算 · 所有卡号推导、Luhn 校验与策略评分均在浏览器本地完成，不会上传任何输入数据。</p>
+      <p>纯本地前端计算 · 所有卡号推导、Luhn 校验与偏好排名均在浏览器本地完成，不会上传任何输入数据。</p>
     </footer>
   </div>
 

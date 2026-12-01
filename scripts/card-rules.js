@@ -17,19 +17,42 @@
     minSequentialRun: 4,
   };
 
-  // Common reference region codes (note: BOC's internal 2-digit region code
-  // depends on the issuing branch/province in the 2233 Mastercard series).
   const REGION_PRESETS = [
-    { code: '01', label: '01（常见参考：北京）' },
-    { code: '02', label: '02（常见参考：天津）' },
-    { code: '03', label: '03（常见参考：河北）' },
-    { code: '11', label: '11（常见参考：北京部分号段）' },
-    { code: '20', label: '20（常见参考：重庆/天津部分号段）' },
-    { code: '23', label: '23（常见参考：重庆部分号段）' },
-    { code: '30', label: '30（常见参考：上海参考）' },
-    { code: '31', label: '31（常见参考：上海/重庆部分号段）' },
-    { code: '40', label: '40（常见参考：广东参考）' },
-    { code: '62', label: '62（常见参考：部分分行参考）' },
+    { code: '01', label: '01 北京' },
+    { code: '02', label: '02 天津' },
+    { code: '03', label: '03 苏州' },
+    { code: '04', label: '04 辽宁' },
+    { code: '05', label: '05 大连' },
+    { code: '06', label: '06 吉林' },
+    { code: '08', label: '08 上海' },
+    { code: '14', label: '14 宁波' },
+    { code: '17', label: '17 厦门' },
+    { code: '20', label: '20 深圳' },
+    { code: '26', label: '26 广西' },
+    { code: '27', label: '27 云南' },
+    { code: '28', label: '28 贵州' },
+    { code: '31', label: '31 四川' },
+    { code: '32', label: '32 重庆' },
+    { code: '36', label: '36 陕西' },
+    { code: '50', label: '50 河北' },
+    { code: '53', label: '53 黑龙江' },
+    { code: '60', label: '60 山东' },
+    { code: '61', label: '61 江苏（南京省行）' },
+    { code: '62', label: '62 浙江' },
+    { code: '63', label: '63 安徽' },
+    { code: '64', label: '64 福建' },
+    { code: '65', label: '65 江西' },
+    { code: '70', label: '70 广东（广东省行，不含深圳）' },
+    { code: '75', label: '75 湖南' },
+    { code: '76', label: '76 湖北' },
+    { code: '78', label: '78 海南' },
+    { code: '80', label: '80 河南' },
+    { code: '81', label: '81 山西' },
+    { code: '83', label: '83 新疆' },
+    { code: '84', label: '84 内蒙古' },
+    { code: '85', label: '85 甘肃' },
+    { code: '86', label: '86 宁夏' },
+    { code: '87', label: '87 青海' },
   ];
 
   function sanitizeDigits(value) {
@@ -400,181 +423,6 @@
     };
   }
 
-  /**
-   * Finds repeating motif runs (ABAB, AABB, ABCABC) in a digit string.
-   * @param {string} digits
-   */
-  function findMotifRuns(digits) {
-    const str = String(digits || '');
-    const motifs = [];
-    const n = str.length;
-
-    // 1. ABAB alternating runs (length >= 4, A !== B)
-    let i = 0;
-    while (i < n - 3) {
-      const a = str[i];
-      const b = str[i + 1];
-      if (/\d/.test(a) && /\d/.test(b) && a !== b && str[i + 2] === a && str[i + 3] === b) {
-        let end = i + 4;
-        while (end < n && str[end] === ( (end - i) % 2 === 0 ? a : b )) {
-          end += 1;
-        }
-        motifs.push({
-          kind: 'ABAB',
-          start: i,
-          length: end - i,
-          segment: str.slice(i, end),
-          unit: a + b,
-        });
-        i = end - 1;
-      } else {
-        i += 1;
-      }
-    }
-
-    // 2. AABB paired runs (length >= 4, consecutive pairs of distinct digits)
-    i = 0;
-    while (i < n - 3) {
-      if (
-        /\d/.test(str[i]) &&
-        str[i] === str[i + 1] &&
-        /\d/.test(str[i + 2]) &&
-        str[i + 2] === str[i + 3] &&
-        str[i] !== str[i + 2]
-      ) {
-        let end = i + 4;
-        while (
-          end + 1 < n &&
-          /\d/.test(str[end]) &&
-          str[end] === str[end + 1] &&
-          str[end] !== str[end - 1]
-        ) {
-          end += 2;
-        }
-        motifs.push({
-          kind: 'AABB',
-          start: i,
-          length: end - i,
-          segment: str.slice(i, end),
-        });
-        i = end;
-      } else {
-        i += 1;
-      }
-    }
-
-    // 3. ABCABC 3-digit repeating runs (length >= 6, not all 3 digits identical)
-    for (let start = 0; start <= n - 6; start++) {
-      const unit = str.slice(start, start + 3);
-      if (!/^\d{3}$/.test(unit)) continue;
-      if (unit[0] === unit[1] && unit[1] === unit[2]) continue;
-      if (str.slice(start + 3, start + 6) === unit) {
-        let end = start + 6;
-        while (end < n && str[end] === unit[(end - start) % 3]) {
-          end += 1;
-        }
-        motifs.push({
-          kind: 'ABCABC',
-          start,
-          length: end - start,
-          segment: str.slice(start, end),
-          unit,
-        });
-        break;
-      }
-    }
-
-    return motifs;
-  }
-
-  /**
-   * Finds palindromic substrings of length >= minLen in a digit string.
-   * @param {string} digits
-   * @param {number} [minLen=4]
-   */
-  function findPalindromes(digits, minLen = 4) {
-    const str = String(digits || '');
-    const n = str.length;
-    const results = [];
-    if (n < minLen) return results;
-
-    for (let len = n; len >= minLen; len--) {
-      for (let start = 0; start <= n - len; start++) {
-        const sub = str.slice(start, start + len);
-        let isPal = true;
-        for (let l = 0, r = len - 1; l < r; l++, r--) {
-          if (sub[l] !== sub[r]) {
-            isPal = false;
-            break;
-          }
-        }
-        if (isPal) {
-          const uniqueDigits = new Set(sub).size;
-          results.push({
-            start,
-            length: len,
-            segment: sub,
-            hasVariety: uniqueDigits >= 2,
-          });
-        }
-      }
-    }
-    return results;
-  }
-
-  /**
-   * Analyzes aesthetic patterns on digits 9-16 (and 7-16) of a 16-digit card.
-   * @param {string} card16
-   * @param {object} [options]
-   */
-  function analyzeCardPatterns(card16, options = {}) {
-    const clean = sanitizeDigits(card16);
-    const seg9to16 = clean.slice(8, 16);
-    const seg7to16 = clean.slice(6, 16);
-    const prefSet = new Set((options.preferredDigits || []).map(String));
-    const reqSub = sanitizeDigits(options.requiredSubstring || '');
-
-    let densityCount8 = 0;
-    for (let i = 0; i < seg9to16.length; i++) {
-      if (prefSet.has(seg9to16[i])) densityCount8 += 1;
-    }
-
-    let densityCount10 = 0;
-    for (let i = 0; i < seg7to16.length; i++) {
-      if (prefSet.has(seg7to16[i])) densityCount10 += 1;
-    }
-
-    const identicalRuns = findConsecutiveIdentical(seg9to16, 3);
-    const maxIdenticalLen = identicalRuns.reduce((m, r) => Math.max(m, r.length), 0);
-
-    const motifs8 = findMotifRuns(seg9to16);
-    const motifs10 = findMotifRuns(seg7to16);
-
-    const sequentialRuns = findSequentialRuns(seg9to16, 3);
-    const maxSequentialLen = sequentialRuns.reduce((m, r) => Math.max(m, r.length), 0);
-
-    const palindromes = findPalindromes(seg9to16, 4).filter((p) => p.hasVariety);
-    const maxPalindromeLen = palindromes.reduce((m, p) => Math.max(m, p.length), 0);
-
-    const hasSubstring = reqSub.length > 0 && seg9to16.includes(reqSub);
-
-    return {
-      seg9to16,
-      seg7to16,
-      densityCount8,
-      densityCount10,
-      identicalRuns,
-      maxIdenticalLen,
-      motifs: motifs8,
-      motifs10,
-      sequentialRuns,
-      maxSequentialLen,
-      palindromes,
-      maxPalindromeLen,
-      hasSubstring,
-    };
-  }
-
   return {
     BIN_PREFIX,
     CARD_LENGTH,
@@ -585,9 +433,6 @@
     isValidLuhn,
     findConsecutiveIdentical,
     findSequentialRuns,
-    findMotifRuns,
-    findPalindromes,
-    analyzeCardPatterns,
     checkSegmentRules,
     evaluateCard,
     formatCardNumber,
