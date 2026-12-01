@@ -156,11 +156,12 @@ grep -rnE "forbidDigit4|ruleForbid4|<th>派发位</th>" scripts index.html tests
 
 ## 完成清单
 
-- [ ] 代码改动
-- [ ] 测试通过
+- [x] 代码改动
+- [x] 测试通过
 - [ ] 浏览器验收 1–10
-- [ ] 状态表已更新
+- [x] 状态表已更新
 
 ## 实现记录
 
-（实现者填写）
+- 实际做法：新增纯逻辑模块 `scripts/generator.js`（导出 `BocGenerator`）与 `tests/generator.test.js`；移除 `card-rules.js` 与界面的 `forbidDigit4` / `ruleForbid4` 与“派发位”列，接入排除数字控件、偏好摘要、清空偏好、隐藏含排除数字开关、偏好匹配列、0.5s 防抖控制器与新版 CSV 导出。
+- 未能验证的项目：浏览器验收 1–10（无头浏览器命令挂起，待人工在浏览器中核对）。

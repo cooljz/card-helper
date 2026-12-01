@@ -250,6 +250,31 @@
             </p>
             <div id="inputTailStatus" class="inline-alert" hidden></div>
           </div>
+
+          <div class="form-group">
+            <label for="excludeInput">排除数字（作用于第 9–16 位）</label>
+            <div class="exclude-row">
+              <div class="exclude-input-wrap">
+                <input
+                  id="excludeInput"
+                  type="text"
+                  inputmode="numeric"
+                  placeholder="输入要排除的数字，如 4"
+                  autocomplete="off"
+                />
+                <button type="button" class="btn-secondary" id="excludeAddBtn">+</button>
+              </div>
+              <div id="excludeTags" class="exclude-tags" aria-label="已排除数字"></div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>当前偏好摘要</label>
+            <div class="pref-summary-box">
+              <span id="prefSummary" class="pref-summary-text">当前没有偏好</span>
+              <button type="button" class="btn-ghost" id="clearPrefsBtn">清空偏好</button>
+            </div>
+          </div>
         </div>
 
         <!-- 附加选号规则面板 -->
@@ -268,8 +293,8 @@
             </div>
 
             <label class="checkbox-row generator-only" hidden>
-              <input type="checkbox" id="ruleForbid4" />
-              <span>个人偏好：排除包含数字 <code>4</code> 的组合</span>
+              <input type="checkbox" id="hideExcluded" />
+              <span>隐藏含排除数字号码</span>
             </label>
 
             <label class="checkbox-row generator-only" hidden>
@@ -384,7 +409,7 @@
                 <tr>
                   <th>#</th>
                   <th>完整 16 位卡号（分段着色）</th>
-                  <th>派发位</th>
+                  <th id="thMatch">偏好匹配</th>
                   <th>规则评估</th>
                   <th>操作</th>
                 </tr>
@@ -444,6 +469,7 @@
   <script defer src="scripts/scoring.js"></script>
   <script defer src="scripts/ranking.js"></script>
   <script defer src="scripts/scheduler.js"></script>
+  <script defer src="scripts/generator.js"></script>
   <script defer src="scripts/app.js"></script>
 </body>
 </html>

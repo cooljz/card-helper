@@ -15,7 +15,6 @@
   const DEFAULT_RULES = {
     forbidSequential: false,
     minSequentialRun: 4,
-    forbidDigit4: false,
   };
 
   // Common reference region codes (note: BOC's internal 2-digit region code
@@ -181,13 +180,6 @@
       });
     }
 
-    if (cfg.forbidDigit4 && segment.includes('4')) {
-      violations.push({
-        type: 'forbid_4',
-        segment: '4',
-        message: '包含过滤数字「4」',
-      });
-    }
 
     return {
       passed: violations.length === 0,

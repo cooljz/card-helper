@@ -1134,3 +1134,93 @@ select:focus {
   padding: 5px 10px;
   font-size: 13px;
 }
+
+.exclude-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.exclude-input-wrap {
+  display: flex;
+  gap: 8px;
+}
+
+.exclude-input-wrap input {
+  flex: 1;
+}
+
+.exclude-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.exclude-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--excluded);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: none;
+  cursor: pointer;
+}
+
+.pref-summary-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 8px 12px;
+}
+
+.pref-summary-text {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.match-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.match-tags {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.match-score {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--primary-dark);
+}
+
+.match-score.is-zero {
+  color: var(--text-soft);
+}
+
+.row-excluded .card-mono span {
+  color: var(--excluded) !important;
+  background: transparent !important;
+}
+
+.pill-excluded {
+  background: var(--excluded-bg);
+  color: var(--excluded);
+}
+
+.status-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}

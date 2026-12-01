@@ -76,7 +76,6 @@ test('DEFAULT_RULES matches SPEC 2.2 defaults without ruleScope or forbidConsecu
   assert.deepEqual(Rules.DEFAULT_RULES, {
     forbidSequential: false,
     minSequentialRun: 4,
-    forbidDigit4: false,
   });
   assert.equal('ruleScope' in Rules.DEFAULT_RULES, false);
   assert.equal('forbidConsecutiveIdentical' in Rules.DEFAULT_RULES, false);
