@@ -11,13 +11,13 @@
   const CARD_LENGTH = 16;
 
   const DEFAULT_RULES = {
-    forbidConsecutiveIdentical: true,
-    minIdenticalRun: 3,
-    forbidSequential: true,
+    forbidSequential: false,
     minSequentialRun: 4,
-    ruleScope: 'tail-only', // 'tail-only' | 'tail-and-assigned' | 'from-region'
     forbidDigit4: false,
   };
+
+  // BOC rejects 3+ identical consecutive digits in the custom tail; not configurable.
+  const MIN_IDENTICAL_RUN = 3;
 
   // Common reference region codes (note: BOC's internal 2-digit region code
   // depends on the issuing branch/province in the 2233 Mastercard series).
@@ -161,16 +161,13 @@
     const cfg = Object.assign({}, DEFAULT_RULES, rules);
     const violations = [];
 
-    if (cfg.forbidConsecutiveIdentical) {
-      const identical = findConsecutiveIdentical(segment, cfg.minIdenticalRun);
-      identical.forEach((m) => {
-        violations.push({
-          type: 'consecutive_identical',
-          segment: m.segment,
-          message: `包含连续 ${m.length} 个相同数字「${m.segment}」（不允许 ${cfg.minIdenticalRun} 位及以上连续相同数字）`,
-        });
+    findConsecutiveIdentical(segment, MIN_IDENTICAL_RUN).forEach((m) => {
+      violations.push({
+        type: 'consecutive_identical',
+        segment: m.segment,
+        message: `包含连续 ${m.length} 个相同数字「${m.segment}」（不允许 ${MIN_IDENTICAL_RUN} 位及以上连续相同数字）`,
       });
-    }
+    });
 
     if (cfg.forbidSequential) {
       const sequential = findSequentialRuns(segment, cfg.minSequentialRun);
@@ -238,22 +235,14 @@
     const validLuhn = actualCheckDigit === expectedCheckDigit;
     const validBin = bin === BIN_PREFIX;
 
-    let scopeSlice = clean.slice(8); // default: 'tail-and-assigned' (digits 9-16)
-    if (cfg.ruleScope === 'tail-only') {
-      scopeSlice = customTail;
-    } else if (cfg.ruleScope === 'from-region') {
-      scopeSlice = clean.slice(6);
-    }
-
+    // BOC rules only ever apply to the user-selected tail.
     const tailCheck = checkSegmentRules(customTail, cfg);
-    const scopeCheck = checkSegmentRules(scopeSlice, cfg);
 
     return {
       validFormat: true,
       validBin,
       validLuhn,
-      passedRules: scopeCheck.passed,
-      passedTailOnlyRules: tailCheck.passed,
+      passedRules: tailCheck.passed,
       cardNumber: clean,
       formattedCard: formatCardNumber(clean),
       segments: {
@@ -264,8 +253,7 @@
       },
       expectedCheckDigit,
       actualCheckDigit,
-      violations: scopeCheck.violations,
-      tailViolations: tailCheck.violations,
+      violations: tailCheck.violations,
     };
   }
 
@@ -674,7 +662,7 @@
 
     if (fillDigits.length === 0) return [];
 
-    const cfg = Object.assign({}, DEFAULT_RULES, rules, { ruleScope: 'tail-only' });
+    const cfg = Object.assign({}, DEFAULT_RULES, rules);
     const reqSub = sanitizeDigits(requiredSubstring);
     const candidates = new Set();
 
@@ -901,16 +889,6 @@
         let bestCardScore = -1;
 
         for (const item of luhnCards) {
-          // Check strict scope rules if user enabled tail-and-assigned or from-region
-          if (cfg.ruleScope !== 'tail-only') {
-            const scopeSlice =
-              cfg.ruleScope === 'from-region'
-                ? item.cardNumber.slice(6)
-                : item.cardNumber.slice(8);
-            if (!checkSegmentRules(scopeSlice, cfg).passed) {
-              continue;
-            }
-          }
           compliantCount += 1;
 
           const a = analyzeCardPatterns(item.cardNumber, {
