@@ -1,6 +1,6 @@
 # 视觉与界面设计
 
-> 修订日期：2026-12-01。内容对应当前的 `styles/main.css` 与 `index.html`（代码基线 `c931de9`）。行为规则以 [SPEC.md](SPEC.md) 为准。
+> 修订日期：2026-12-01。内容对应当前的 `styles/main.css` 与 `index.html`（代码基线 `c886cbc`）。行为规则以 [SPEC.md](SPEC.md) 为准。
 
 ---
 
