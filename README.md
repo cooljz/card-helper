@@ -56,7 +56,7 @@
 │   ├── *.test.js                   # Node.js 单元测试
 │   └── bench-ranking.js            # 排名性能脚本
 ├── docs/
-│   ├── SPEC.md                     # 产品规格（下一版设计）
+│   ├── SPEC.md                     # 产品规格
 │   ├── ARCHITECTURE.md             # 架构说明
 │   ├── DESIGN.md                   # 视觉与界面设计
 │   ├── REGION-CODES.md             # 地区位参考清单

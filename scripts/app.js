@@ -122,7 +122,7 @@
   let lastGeneration = null; // what the generator table currently shows
   let shownTail = ''; // the tail the generator page is showing
   let generatorTimer = null;
-  let toastTimer = null;
+  const toastTimers = new Map();
 
   function detectTailMode(tailValue) {
     const clean = Rules.sanitizeDigits(tailValue).replace(/\*/g, '?');
@@ -188,10 +188,13 @@
         : els.resultsFeedback;
     el.textContent = message;
     el.hidden = false;
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      el.hidden = true;
-    }, 2600);
+    clearTimeout(toastTimers.get(el));
+    toastTimers.set(
+      el,
+      setTimeout(() => {
+        el.hidden = true;
+      }, 2600)
+    );
   }
 
   function copyText(text, label) {
@@ -212,13 +215,14 @@
     ta.style.opacity = '0';
     document.body.appendChild(ta);
     ta.select();
+    let copied = false;
     try {
-      document.execCommand('copy');
-      showToast(`已复制${label}`);
+      copied = document.execCommand('copy');
     } catch (_err) {
-      showToast('复制失败，请手动复制');
+      // Reported below.
     }
     document.body.removeChild(ta);
+    showToast(copied ? `已复制${label}` : '复制失败，请手动复制');
   }
 
   // Digits 9-16 split by tail length, keeping the real 4-4-4-4 grouping.
@@ -555,6 +559,12 @@
         els.patTemplateInput.focus();
       }
     });
+    // Leaving the field applies it even if nothing was typed (SPEC 4.6). Runs after
+    // delayedCommit's own blur handler, which marks the field as already committed.
+    els.patTemplateInput.addEventListener('blur', () => {
+      const invalid = Preferences.normalizeTemplate(els.patTemplateInput.value) === null;
+      if (els.patTemplateType.value === 'custom' && !templateTouched && invalid) commitTemplate();
+    });
     bindFilteredInput(
       els.patTemplateInput,
       (value) => value.replace(/[^A-Za-z]/g, '').toUpperCase(),
@@ -804,6 +814,26 @@
     return out;
   }
 
+  // "Load more" produces counts outside 20 / 50 / 100. Show them as a temporary,
+  // unselectable option so that every listed choice can still be picked.
+  function showLimit(limit) {
+    const select = els.advisorLimitSelect;
+    const value = String(limit);
+    let extra = select.querySelector('option[data-current]');
+    if (extra && extra.value !== value) {
+      extra.remove();
+      extra = null;
+    }
+    if (!extra && !Array.from(select.options).some((o) => o.value === value)) {
+      extra = new Option(value, value);
+      extra.dataset.current = '';
+      extra.disabled = true;
+      extra.hidden = true;
+      select.add(extra);
+    }
+    select.value = value;
+  }
+
   function renderAdvisor() {
     buildStrategyTip();
     const view = advisorView;
@@ -846,10 +876,7 @@
       els.advisorLimitSelect.disabled = !ready;
       els.advisorLoadMoreBtn.disabled = !ready;
       els.advisorLoadMoreBtn.hidden = list.items.length >= list.total;
-      const limit = String(view.limit);
-      if (Array.from(els.advisorLimitSelect.options).some((o) => o.value === limit)) {
-        els.advisorLimitSelect.value = limit;
-      }
+      showLimit(view.limit);
     }
 
     // Redraw only when the shown data changes, never for progress updates.
@@ -919,7 +946,10 @@
     if (res.inputTailCheck && !res.inputTailCheck.passed) {
       el.className = 'inline-alert is-warn';
       const reasons = res.inputTailCheck.violations.map((v) => v.message).join('；');
-      el.textContent = `自选尾号本身触发规则拦截：${reasons}。取消勾选「仅显示完全合规的卡号」可查看明细。`;
+      const advice = els.showOnlyCompliant.checked
+        ? '取消勾选「仅显示完全合规的卡号」可查看明细。'
+        : '';
+      el.textContent = `自选尾号本身触发规则拦截：${reasons}。${advice}`;
       return;
     }
 
@@ -1183,6 +1213,7 @@
       substringCommit.cancel();
       dispatch({ type: 'clearPreferences' });
       syncTextControls();
+      renderControls();
     });
 
     [els.ruleSequentialSelect, els.showOnlyCompliant, els.hideExcluded].forEach((control) => {
