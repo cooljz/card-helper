@@ -7,7 +7,7 @@
 | 任务 | 内容 | 依赖 | 状态 |
 |---|---|---|---|
 | [T01](T01-rules-defaults.md) | 中行规则默认值与固定规则 | 无 | 完成 |
-| [T02](T02-preferences.md) | 偏好状态模块 `preferences.js` | T01 | 未开始 |
+| [T02](T02-preferences.md) | 偏好状态模块 `preferences.js` | T01 | 完成 |
 | [T03](T03-scoring.md) | 评分模块 `scoring.js` | T02 | 未开始 |
 | [T04](T04-ranking-engine.md) | 全量排名引擎 `ranking.js` | T03 | 未开始 |
 | [T05](T05-scheduler.md) | 后台线程与调度 `scheduler.js` | T04 | 未开始 |
