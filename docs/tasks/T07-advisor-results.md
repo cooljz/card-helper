@@ -131,11 +131,12 @@ grep -rnE "recommendStrategies|generateCandidateTails|综合分|号池表现" sc
 
 ## 完成清单
 
-- [ ] 代码改动
-- [ ] 测试通过
+- [x] 代码改动
+- [x] 测试通过
 - [ ] 浏览器验收 1–14
-- [ ] 状态表已更新
+- [x] 状态表已更新
 
 ## 实现记录
 
-（实现者填写）
+- 实际做法：更新 `index.html`、`styles/main.css` 与 `scripts/app.js`，完成 6 位/5 位结果卡片（含标签、分布、最佳+整组均值、5 位排序切换、临时排名条、无解提示条、数量下拉与加载更多）；从 `scripts/card-rules.js` 移除旧推荐逻辑并更新 `tests/card-rules.test.js` 验证号码事实。
+- 未能验证的项目：浏览器验收 1–14（无头浏览器命令挂起，待人工在浏览器中核对）。

@@ -315,14 +315,30 @@
           </div>
 
           <div id="advisorStrategyTip" class="strategy-tip"></div>
-          <div id="advisorFeedback" class="toast-inline" hidden></div>
-          <div id="advisorProvisionalBar" class="toast-inline provisional-bar" hidden>
-            <span id="advisorProvisionalText">临时排名</span>
-            <button type="button" class="btn-primary-soft" id="advisorApplyLatestBtn" hidden>更新排名</button>
+          <div id="sort5Toggle" class="sort5-toggle" role="group" aria-label="5位排序方式" hidden>
+            <button type="button" class="sort5-btn active" data-sort="best">最佳优先</button>
+            <button type="button" class="sort5-btn" data-sort="group">整组优先</button>
           </div>
+          <div id="advisorBanner" class="inline-alert is-warn" hidden></div>
+          <div id="advisorProvisional" class="toast-inline provisional-bar" hidden>
+            <span id="advisorProgressText">临时排名 · 已完成 0%</span>
+            <button type="button" class="btn-primary-soft" id="advisorUpdateBtn" hidden>有更高排名结果，点击更新</button>
+          </div>
+          <div id="advisorFeedback" class="toast-inline" hidden></div>
           <div id="advisorList" class="strategy-list"></div>
           <div id="advisorEmptyState" class="empty-state" hidden>
-            <p>当前偏好与规则下暂无匹配的推荐尾号，可尝试放宽顺子限制或增加偏好数字。</p>
+            <p>无可用组合，请更改偏好</p>
+          </div>
+          <div id="advisorPagination" class="advisor-pagination" hidden>
+            <label class="pagination-label">
+              <span>显示数量</span>
+              <select id="advisorLimitSelect" aria-label="显示数量">
+                <option value="20" selected>20</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+              </select>
+            </label>
+            <button type="button" class="btn-secondary" id="advisorLoadMoreBtn">加载更多</button>
           </div>
         </div>
 

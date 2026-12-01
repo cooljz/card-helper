@@ -50,12 +50,18 @@
     subTabTail6: document.getElementById('subTabTail6'),
     subTabTail5: document.getElementById('subTabTail5'),
     advisorStrategyTip: document.getElementById('advisorStrategyTip'),
+    sort5Toggle: document.getElementById('sort5Toggle'),
+    sort5Buttons: document.querySelectorAll('#sort5Toggle .sort5-btn'),
+    advisorBanner: document.getElementById('advisorBanner'),
+    advisorProvisional: document.getElementById('advisorProvisional'),
+    advisorProgressText: document.getElementById('advisorProgressText'),
+    advisorUpdateBtn: document.getElementById('advisorUpdateBtn'),
     advisorFeedback: document.getElementById('advisorFeedback'),
-    advisorProvisionalBar: document.getElementById('advisorProvisionalBar'),
-    advisorProvisionalText: document.getElementById('advisorProvisionalText'),
-    advisorApplyLatestBtn: document.getElementById('advisorApplyLatestBtn'),
     advisorList: document.getElementById('advisorList'),
     advisorEmptyState: document.getElementById('advisorEmptyState'),
+    advisorPagination: document.getElementById('advisorPagination'),
+    advisorLimitSelect: document.getElementById('advisorLimitSelect'),
+    advisorLoadMoreBtn: document.getElementById('advisorLoadMoreBtn'),
 
     // Generator controls & results
     regionInput: document.getElementById('regionInput'),
@@ -91,6 +97,10 @@
   let templateDebounceTimer = null;
   let substringDebounceTimer = null;
   let advisorBlockMessage = null;
+  let submittedInput = null;
+  let lastRenderedResults = null;
+  let lastRenderedSubTab = null;
+  let lastRenderedSort5 = null;
 
   function loadState() {
     try {
@@ -155,8 +165,16 @@
   schedulerView = scheduler.getView();
 
   function dispatch(action) {
+    const prevIdentical = state.preferences.identical;
     state = Prefs.reduce(state, action);
     saveState(state);
+    if (prevIdentical !== 5 && state.preferences.identical === 5 && activeSubTab !== 'tail5') {
+      activeSubTab = 'tail5';
+      els.subTabTail6.classList.remove('active');
+      els.subTabTail5.classList.add('active');
+      els.subTabTail6.setAttribute('aria-selected', 'false');
+      els.subTabTail5.setAttribute('aria-selected', 'true');
+    }
     renderControls();
     refreshAdvisor();
   }
@@ -455,12 +473,14 @@
     }
 
     advisorBlockMessage = null;
-    scheduler.request({
+    const reqInput = {
       region: state.region,
-      preferences: state.preferences,
-      excluded: state.excluded,
+      preferences: JSON.parse(JSON.stringify(state.preferences)),
+      excluded: state.excluded.slice(),
       rules: getAdvisorRules(),
-    });
+    };
+    submittedInput = reqInput;
+    scheduler.request(reqInput);
   }
 
   function buildStrategyTip() {
@@ -475,14 +495,149 @@
     }
   }
 
+  function renderAdvisorCard(item, index, degreeCount, inputSnapshot) {
+    const assignedLen = item.cardCount === 100 ? 3 : 2;
+    const card = document.createElement('article');
+    card.className = 'strategy-card' + (index === 0 ? ' is-top' : '');
+
+    const head = document.createElement('div');
+    head.className = 'strategy-card-head';
+
+    const leftHead = document.createElement('div');
+    leftHead.className = 'strategy-rank-tail';
+    const rankBadge = document.createElement('span');
+    rankBadge.className = 'rank-badge';
+    rankBadge.textContent = `#${item.rank}`;
+
+    const tailCode = document.createElement('span');
+    tailCode.className = 'strategy-tail-code';
+    tailCode.textContent = item.tail;
+    leftHead.append(rankBadge, tailCode);
+    head.appendChild(leftHead);
+
+    if (item.tied > 1) {
+      const tieBadge = document.createElement('span');
+      tieBadge.className = 'score-badge';
+      tieBadge.textContent = `同分 ${item.tied} 个`;
+      head.appendChild(tieBadge);
+    }
+
+    const showcase = document.createElement('div');
+    showcase.className = 'strategy-showcase';
+    const showcaseLabel = document.createElement('span');
+    showcaseLabel.className = 'showcase-label';
+    showcaseLabel.textContent = '★ 本组最佳 →';
+    const cardSeg = buildSegmentedCardCell(item.bestCard, assignedLen);
+    showcase.append(showcaseLabel, cardSeg);
+
+    card.append(head, showcase);
+
+    const cardScore = Scoring.scoreCard(
+      item.bestCard,
+      inputSnapshot.preferences,
+      inputSnapshot.excluded
+    );
+    if (cardScore.tags.length > 0) {
+      const tagsRow = document.createElement('div');
+      tagsRow.className = 'highlight-tags';
+      cardScore.tags.forEach((tagText) => {
+        const tag = document.createElement('span');
+        tag.className = 'highlight-tag';
+        tag.textContent = tagText;
+        tagsRow.appendChild(tag);
+      });
+      card.appendChild(tagsRow);
+    }
+
+    const summary = document.createElement('div');
+    summary.className = 'strategy-summary';
+    if (item.cardCount === 10 && Array.isArray(item.distribution)) {
+      summary.textContent = item.distribution
+        .map((d) =>
+          d.zero
+            ? `零分 ×${d.count}`
+            : `${Scoring.formatScore(d, degreeCount, { compact: true })} ×${d.count}`
+        )
+        .join(' ｜ ');
+    } else {
+      const bestText = `最佳 ${Scoring.formatScore(item.best, degreeCount, { compact: true })} ×${item.bestCount}`;
+      const meanHits = (item.sumHits / item.cardCount).toFixed(2);
+      const meanPct =
+        degreeCount > 0
+          ? ` · ${Math.round((item.sumDegree * 100) / (8 * degreeCount * item.cardCount))}%`
+          : '';
+      const meanText = `整组均值 ${meanHits}项${meanPct}`;
+      summary.textContent =
+        state.sort5 === 'group' ? `${meanText} ｜ ${bestText}` : `${bestText} ｜ ${meanText}`;
+    }
+    card.appendChild(summary);
+
+    const actions = document.createElement('div');
+    actions.className = 'strategy-actions';
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'btn-secondary btn-copy-tail';
+    copyBtn.textContent = '复制号码';
+    copyBtn.addEventListener('click', () => copyText(item.tail, `尾号 ${item.tail}`));
+
+    const inspectBtn = document.createElement('button');
+    inspectBtn.type = 'button';
+    inspectBtn.className = 'btn-primary-soft btn-view-all';
+    inspectBtn.textContent = `查看全部 ${item.cardCount} 个 →`;
+    inspectBtn.addEventListener('click', () => {
+      els.tailInput.value = item.tail;
+      if (inputSnapshot.region !== state.region) {
+        state = Prefs.reduce(state, { type: 'setRegion', region: inputSnapshot.region });
+        saveState(state);
+        syncRegionControls(state.region);
+      }
+      switchTab('generator');
+    });
+
+    actions.append(copyBtn, inspectBtn);
+    card.appendChild(actions);
+
+    return card;
+  }
+
+  function clearAdvisorList() {
+    els.advisorList.innerHTML = '';
+    lastRenderedResults = null;
+    lastRenderedSubTab = null;
+    lastRenderedSort5 = null;
+  }
+
   function renderAdvisorResults() {
     buildStrategyTip();
-    els.advisorList.innerHTML = '';
 
+    const isTail5 = activeSubTab === 'tail5';
+    els.sort5Toggle.hidden = !isTail5;
+    els.sort5Buttons.forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.sort === state.sort5);
+    });
+
+    // 1. Conflict / input block (highest priority)
     if (advisorBlockMessage) {
-      els.advisorProvisionalBar.hidden = true;
-      els.advisorSubtitle.textContent = advisorBlockMessage;
+      clearAdvisorList();
+      els.advisorBanner.hidden = true;
+      els.advisorProvisional.hidden = true;
+      els.advisorPagination.hidden = true;
+      els.advisorSubtitle.textContent = '';
       els.advisorEmptyState.querySelector('p').textContent = advisorBlockMessage;
+      els.advisorEmptyState.hidden = false;
+      updateCardPreview();
+      return;
+    }
+
+    // 2. Identical 5 on 6-digit tab
+    if (state.preferences.identical === 5 && activeSubTab === 'tail6') {
+      clearAdvisorList();
+      els.advisorBanner.hidden = true;
+      els.advisorProvisional.hidden = true;
+      els.advisorPagination.hidden = true;
+      els.advisorSubtitle.textContent = '';
+      els.advisorEmptyState.querySelector('p').textContent = '五连需使用 5 位尾号';
       els.advisorEmptyState.hidden = false;
       updateCardPreview();
       return;
@@ -491,11 +646,15 @@
     const v = schedulerView;
     if (!v) return;
 
+    // 3. Error
     if (v.error) {
-      els.advisorProvisionalBar.hidden = true;
-      els.advisorSubtitle.textContent = v.error;
-      els.advisorEmptyState.querySelector('p').textContent = v.error;
-      els.advisorEmptyState.hidden = false;
+      clearAdvisorList();
+      els.advisorBanner.textContent = `计算失败：${v.error}`;
+      els.advisorBanner.hidden = false;
+      els.advisorProvisional.hidden = true;
+      els.advisorPagination.hidden = true;
+      els.advisorSubtitle.textContent = '';
+      els.advisorEmptyState.hidden = true;
       updateCardPreview();
       return;
     }
@@ -505,97 +664,121 @@
         ? Math.floor((v.progress.done * 100) / v.progress.total)
         : 0;
 
+    // 4. Waiting / computing
     if (v.phase === 'waiting' || v.phase === 'computing') {
-      els.advisorProvisionalBar.hidden = true;
+      clearAdvisorList();
+      els.advisorBanner.hidden = true;
+      els.advisorProvisional.hidden = true;
+      els.advisorPagination.hidden = true;
       els.advisorSubtitle.textContent =
         v.phase === 'computing' && v.progress ? `计算中…（${pct}%）` : '计算中…';
-      els.advisorEmptyState.querySelector('p').textContent = '正在全量计算，请稍候…';
+      els.advisorEmptyState.querySelector('p').textContent = '计算中…';
       els.advisorEmptyState.hidden = false;
       updateCardPreview();
       return;
     }
 
-    if (v.phase === 'provisional') {
-      els.advisorProvisionalBar.hidden = false;
-      els.advisorProvisionalText.textContent = v.finalReady
-        ? '最终排名已就绪'
-        : `临时排名 · 已完成 ${pct}%`;
-      const listKey =
-        activeSubTab === 'tail6'
-          ? 'tail6'
-          : state.sort5 === 'group'
-            ? 'tail5group'
-            : 'tail5best';
-      const hasUpdate = v.finalReady || (v.updateAvailable && v.updateAvailable[listKey]);
-      els.advisorApplyLatestBtn.hidden = !hasUpdate;
-      els.advisorApplyLatestBtn.textContent = v.finalReady ? '查看最终排名' : '有更高排名结果，点击更新';
-    } else {
-      els.advisorProvisionalBar.hidden = true;
-    }
-
-    const list = getActiveAdvisorList();
-    const poolLabel = activeSubTab === 'tail6' ? '6位精准（10个/组）' : '5位广域（100个/组）';
-    const key =
+    const listKey =
       activeSubTab === 'tail6'
         ? 'tail6'
         : state.sort5 === 'group'
           ? 'tail5group'
           : 'tail5best';
-    const totalCount = v.results && v.results[key] ? v.results[key].total : 0;
-    els.advisorSubtitle.textContent = `地区位 ${state.region} · ${poolLabel} · 共 ${totalCount} 个尾号参与排名`;
+    const bucket = v.results ? v.results[listKey] : null;
+    const items = bucket && Array.isArray(bucket.items) ? bucket.items : [];
+    const totalCount = bucket ? bucket.total : 0;
+    const inputSnap = submittedInput || {
+      region: state.region,
+      preferences: state.preferences,
+      excluded: state.excluded,
+    };
 
-    if (list.length === 0) {
+    // Provisional bar
+    if (v.phase === 'provisional') {
+      els.advisorProvisional.hidden = false;
+      els.advisorProgressText.textContent = `临时排名 · 已完成 ${pct}%`;
+      if (v.finalReady) {
+        els.advisorUpdateBtn.hidden = false;
+        els.advisorUpdateBtn.textContent = '最终排名已就绪，点击更新';
+      } else if (v.updateAvailable && v.updateAvailable[listKey]) {
+        els.advisorUpdateBtn.hidden = false;
+        els.advisorUpdateBtn.textContent = '有更高排名结果，点击更新';
+      } else {
+        els.advisorUpdateBtn.hidden = true;
+      }
+    } else {
+      els.advisorProvisional.hidden = true;
+    }
+
+    // Empty check
+    if (v.phase === 'final' && totalCount === 0) {
+      clearAdvisorList();
+      els.advisorBanner.hidden = true;
+      els.advisorPagination.hidden = true;
+      els.advisorSubtitle.textContent = '';
       els.advisorEmptyState.querySelector('p').textContent = '无可用组合，请更改偏好';
       els.advisorEmptyState.hidden = false;
       updateCardPreview();
       return;
     }
 
+    if (items.length === 0) {
+      clearAdvisorList();
+      els.advisorBanner.hidden = true;
+      els.advisorPagination.hidden = true;
+      els.advisorSubtitle.textContent = '计算中…';
+      els.advisorEmptyState.querySelector('p').textContent = '计算中…';
+      els.advisorEmptyState.hidden = false;
+      updateCardPreview();
+      return;
+    }
+
+    // Subtitle
+    const poolLabel = activeSubTab === 'tail6' ? '6位精准（10个/组）' : '5位广域（100个/组）';
+    els.advisorSubtitle.textContent = `地区位 ${inputSnap.region} · ${poolLabel} · 共 ${totalCount} 个尾号参与排名`;
+
+    // Banners (non-blocking)
+    if (!Prefs.isSatisfiable(inputSnap.preferences)) {
+      els.advisorBanner.textContent = '所选偏好两两不冲突，但无法同时满足，请更改偏好';
+      els.advisorBanner.hidden = false;
+    } else if (v.phase === 'final' && v.results && v.results.templateMatched === false) {
+      els.advisorBanner.textContent =
+        inputSnap.excluded.length > 0 ? '无可用组合，请更改偏好' : '当前地区位无可用组合';
+      els.advisorBanner.hidden = false;
+    } else {
+      els.advisorBanner.hidden = true;
+    }
+
     els.advisorEmptyState.hidden = true;
-    const frag = document.createDocumentFragment();
-    const assignedLen = activeSubTab === 'tail5' ? 3 : 2;
 
-    list.forEach((item, index) => {
-      const card = document.createElement('article');
-      card.className = 'strategy-card' + (index === 0 ? ' is-top' : '');
+    // Redraw list only when results object, subTab, or sort5 changes
+    if (
+      lastRenderedResults !== v.results ||
+      lastRenderedSubTab !== activeSubTab ||
+      lastRenderedSort5 !== state.sort5
+    ) {
+      els.advisorList.innerHTML = '';
+      const frag = document.createDocumentFragment();
+      const degreeCount = v.results ? v.results.degreeCount : 0;
+      items.forEach((item, idx) => {
+        frag.appendChild(renderAdvisorCard(item, idx, degreeCount, inputSnap));
+      });
+      els.advisorList.appendChild(frag);
+      lastRenderedResults = v.results;
+      lastRenderedSubTab = activeSubTab;
+      lastRenderedSort5 = state.sort5;
+      updateCardPreview();
+    }
 
-      const head = document.createElement('div');
-      head.className = 'strategy-card-head';
-
-      const leftHead = document.createElement('div');
-      leftHead.className = 'strategy-rank-tail';
-      const rankBadge = document.createElement('span');
-      rankBadge.className = 'rank-badge';
-      rankBadge.textContent = `#${item.rank}`;
-
-      const tailCode = document.createElement('span');
-      tailCode.className = 'strategy-tail-code';
-      tailCode.textContent = item.tail;
-      leftHead.append(rankBadge, tailCode);
-
-      if (item.tied > 1) {
-        const tieBadge = document.createElement('span');
-        tieBadge.className = 'score-badge';
-        tieBadge.textContent = `同分 ${item.tied} 个`;
-        head.append(leftHead, tieBadge);
-      } else {
-        head.append(leftHead);
-      }
-
-      const showcase = document.createElement('div');
-      showcase.className = 'strategy-showcase';
-      const showcaseLabel = document.createElement('span');
-      showcaseLabel.className = 'showcase-label';
-      showcaseLabel.textContent = '★ 本组最佳 →';
-      const cardSeg = buildSegmentedCardCell(item.bestCard, assignedLen);
-      showcase.append(showcaseLabel, cardSeg);
-
-      card.append(head, showcase);
-      frag.appendChild(card);
-    });
-
-    els.advisorList.appendChild(frag);
-    updateCardPreview();
+    // Pagination controls
+    els.advisorPagination.hidden = false;
+    const canPage = v.phase === 'final' && !v.pageBusy;
+    els.advisorLimitSelect.disabled = !canPage;
+    els.advisorLoadMoreBtn.disabled = !canPage;
+    if (v.limit === 20 || v.limit === 50 || v.limit === 100) {
+      els.advisorLimitSelect.value = String(v.limit);
+    }
+    els.advisorLoadMoreBtn.hidden = items.length >= totalCount;
   }
 
   // ========================
@@ -931,8 +1114,28 @@
     els.subTabTail6.addEventListener('click', () => switchSubTab('tail6'));
     els.subTabTail5.addEventListener('click', () => switchSubTab('tail5'));
 
-    els.advisorApplyLatestBtn.addEventListener('click', () => {
+    els.advisorUpdateBtn.addEventListener('click', () => {
       scheduler.applyLatest();
+    });
+
+    els.sort5Buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sortVal = btn.dataset.sort;
+        if (sortVal === 'best' || sortVal === 'group') {
+          state = Prefs.reduce(state, { type: 'setSort5', value: sortVal });
+          saveState(state);
+          renderAdvisorResults();
+        }
+      });
+    });
+
+    els.advisorLimitSelect.addEventListener('change', () => {
+      scheduler.setLimit(Number(els.advisorLimitSelect.value));
+    });
+
+    els.advisorLoadMoreBtn.addEventListener('click', () => {
+      const cur = schedulerView ? schedulerView.limit : 20;
+      scheduler.setLimit(cur + 20);
     });
 
     els.presetButtons.forEach((btn) => {
