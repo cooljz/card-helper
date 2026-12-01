@@ -98,10 +98,10 @@ node --test tests/*.test.js
 
 ## 完成清单
 
-- [ ] 模块与导出
-- [ ] 测试 1–4 通过
-- [ ] 状态表已更新
+- [x] 模块与导出
+- [x] 测试 1–4 通过
+- [x] 状态表已更新
 
 ## 实现记录
 
-（实现者填写）
+- 实际做法：新增自包含 UMD 模块 `scripts/scoring.js`（导出 `BocScoring` 及 `factory`）与 `tests/scoring.test.js`。`scoreDigits` 零分配并预编译模板匹配器，通过 `cards.json` 全部用例、10000 次随机一致性验证、格式化测试与 `new Function` 独立运行检查。
