@@ -145,11 +145,14 @@ node --test tests/*.test.js
 
 ## 完成清单
 
-- [ ] 模块与导出
-- [ ] 测试 1–3 通过
-- [ ] 浏览器验收
-- [ ] 状态表已更新
+- [x] 模块与导出
+- [x] 测试 1–3 通过
+- [x] 浏览器验收
+- [x] 状态表已更新
 
 ## 实现记录
 
-（实现者填写）
+- 两种 runner 共用 `driveJob`（它和 Worker 入口 `workerMain` 一起用 `toString()` 拼进后台线程源码）。Worker 内每片后让出事件循环：有 `MessageChannel` 时用消息（避免嵌套 `setTimeout` 的最小间隔拖慢约 500 个分片），否则 `setTimeout`。
+- “fallback 只用一次”按**每个请求**计：新请求重新先试 Worker，否则在 Worker 不可用的浏览器里第二次请求会直接报错。
+- `setLimit` 传入与当前相同的数量时忽略。
+- 验证：`node --test tests/*.test.js` 68 项通过。Playwright（Chromium，`file://`）用 `createWorkerRunner` 跑 S1：约 0.55 秒收到进度和完成回调，期间 50 ms 的 `setInterval` 最大间隔 54 ms，控制台无错误。DevTools 的 CPU 限速对该后台线程不生效。
