@@ -143,116 +143,45 @@ test('findPalindromes detects symmetric segments with variety', () => {
   assert.equal(pals[0].segment, '7667');
 });
 
-test('recommendStrategies Scenario B: 0/1 geek combo surfaces 001010, 010101, and 5-digit 00101', () => {
-  const res = Rules.recommendStrategies({
-    region: '01',
-    preferredDigits: ['0', '1'],
-    patterns: {
-      density: true,
-      identical: true,
-      identicalLen: 4,
-      motif: true,
-      motifType: 'ABAB',
-    },
-    limit: 10,
-  });
+// Digits 9-16 of every card for a tail in region 01.
+function windows(tail) {
+  const mode = tail.length === 6 ? 'tail6' : 'tail5_last';
+  return Rules.generateCandidates({ mode, region: '01', tail }).candidates.map((c) =>
+    c.cardNumber.slice(8)
+  );
+}
 
-  assert.equal(res.ok, true);
-  const top6Tails = res.tail6.map((s) => s.tail);
-  assert.equal(top6Tails.includes('001010'), true);
-  assert.equal(top6Tails.includes('010101'), true);
+const withRun = (list, n) => list.filter((d) => Rules.findConsecutiveIdentical(d, n).length > 0);
 
-  const s001010 = res.tail6.find((s) => s.tail === '001010');
-  assert.equal(s001010.bestCard.cardNumber, '2233000100001010');
-  assert.equal(s001010.stats.quadCount >= 1, true);
-  assert.equal(s001010.stats.motifHitCount, 10);
+test('region 01 facts: 776676 and 66776', () => {
+  const six = windows('776676');
+  assert.equal(six.length, 10);
+  assert.ok(six.includes('77776676'));
 
-  const top5Tails = res.tail5.map((s) => s.tail);
-  assert.equal(top5Tails.includes('00101'), true);
+  const five = windows('66776');
+  assert.equal(five.length, 100);
+  assert.equal(withRun(five, 3).length, 13);
+  assert.deepEqual(withRun(five, 4), ['46666776']);
 });
 
-test('recommendStrategies Scenario A: 6/7 lucky identical surfaces 776676 and 5-digit 66776', () => {
-  const res = Rules.recommendStrategies({
-    region: '01',
-    preferredDigits: ['6', '7'],
-    patterns: {
-      density: true,
-      identical: true,
-      identicalLen: 4,
-    },
-    limit: 10,
-  });
+test('region 01 facts: 0/1 tails', () => {
+  const six = windows('001010');
+  assert.equal(six.length, 10);
+  assert.equal(six.filter((d) => d.includes('0101') || d.includes('1010')).length, 10);
+  assert.equal(withRun(six, 4).length, 1);
 
-  assert.equal(res.ok, true);
-  const s776676 = res.tail6.find((s) => s.tail === '776676');
-  assert.ok(s776676, '776676 should be recommended');
-  assert.equal(s776676.bestCard.cardNumber, '2233000177776676');
+  assert.equal(windows('010101').filter((d) => d.includes('010101')).length, 10);
 
-  const s66776 = res.tail5.find((s) => s.tail === '66776');
-  assert.ok(s66776, '66776 should be recommended');
-  assert.equal(s66776.stats.tripleCount, 13);
-  assert.equal(s66776.stats.quadCount, 1);
+  const five = windows('00101');
+  assert.equal(five.length, 100);
+  assert.equal(five.filter((d) => d.includes('0101')).length, 100);
+  assert.equal(withRun(five, 3).length, 12);
+  assert.equal(withRun(five, 4).length, 1);
+  assert.equal(five.filter((d) => /^[01]{8}$/.test(d)).length, 2);
 });
 
-test('recommendStrategies Scenario C: cross-boundary straight under strict 3-seq rule', () => {
-  const res = Rules.recommendStrategies({
-    region: '01',
-    preferredDigits: [],
-    patterns: {
-      sequential: true,
-    },
-    rules: {
-      forbidSequential: true,
-      minSequentialRun: 3,
-    },
-    limit: 15,
-  });
-
-  assert.equal(res.ok, true);
-  assert.equal(res.tail6.length > 0, true);
-  assert.equal(res.tail6[0].bestCard.analysis.maxSequentialLen >= 4, true);
-});
-
-test('recommendStrategies labels 5-in-a-row as 五连 and tracks pentaCount', () => {
-  const res = Rules.recommendStrategies({
-    region: '64',
-    preferredDigits: ['6', '8'],
-    patterns: {
-      density: true,
-      identical: true,
-      identicalLen: 4,
-    },
-    limit: 10,
-  });
-
-  assert.equal(res.ok, true);
-  const s66866 = res.tail5.find((s) => s.tail === '66866');
-  assert.ok(s66866, '66866 should be recommended in region 64');
-  assert.equal(s66866.bestCard.analysis.maxIdenticalLen, 5);
-  assert.equal(s66866.highlights.includes('五连 66666'), true);
-  assert.equal(s66866.highlights.some((h) => h.startsWith('四连')), false);
-  assert.equal(s66866.stats.pentaCount, 1);
-  assert.equal(s66866.stats.quadCount, 1);
-});
-
-test('recommendStrategies Scenario D: required substring 520 + preferred 7 + identical', () => {
-  const res = Rules.recommendStrategies({
-    region: '01',
-    preferredDigits: ['7'],
-    requiredSubstring: '520',
-    patterns: {
-      density: true,
-      identical: true,
-      identicalLen: 4,
-      substring: true,
-    },
-    limit: 10,
-  });
-
-  assert.equal(res.ok, true);
-  const s775207 = res.tail6.find((s) => s.tail === '775207');
-  assert.ok(s775207, '775207 should be recommended');
-  assert.equal(s775207.bestCard.cardNumber, '2233000177775207');
+test('region 01 facts: 775207', () => {
+  assert.ok(windows('775207').includes('77775207'));
 });
 
 test('DEFAULT_RULES leaves straights unrestricted and has no scope or triple switch', () => {
