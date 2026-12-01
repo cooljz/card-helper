@@ -420,6 +420,13 @@ select:focus {
   gap: 10px;
 }
 
+.rule-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
 .checkbox-row {
   display: flex;
   align-items: flex-start;

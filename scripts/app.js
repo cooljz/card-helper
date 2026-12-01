@@ -53,9 +53,7 @@
     inputTailStatus: document.getElementById('inputTailStatus'),
     exampleButtons: document.querySelectorAll('.quick-examples .chip-btn'),
 
-    ruleIdentical: document.getElementById('ruleIdentical'),
     ruleSequentialSelect: document.getElementById('ruleSequentialSelect'),
-    ruleScopeSelect: document.getElementById('ruleScopeSelect'),
     ruleForbid4: document.getElementById('ruleForbid4'),
     showOnlyCompliant: document.getElementById('showOnlyCompliant'),
 
@@ -90,7 +88,6 @@
       palindrome: false,
       substring: false,
       substringVal: '',
-      seqRule: '4',
     },
     lucky67: {
       digits: ['6', '7'],
@@ -103,7 +100,6 @@
       palindrome: false,
       substring: false,
       substringVal: '',
-      seqRule: '4',
     },
     straight: {
       digits: [],
@@ -116,7 +112,6 @@
       palindrome: false,
       substring: false,
       substringVal: '',
-      seqRule: '3',
     },
     sub520: {
       digits: ['7'],
@@ -129,7 +124,6 @@
       palindrome: false,
       substring: true,
       substringVal: '520',
-      seqRule: '4',
     },
   };
 
@@ -143,11 +137,8 @@
   function getRuleOptions() {
     const seqVal = Number(els.ruleSequentialSelect.value);
     return {
-      forbidConsecutiveIdentical: els.ruleIdentical.checked,
-      minIdenticalRun: 3,
       forbidSequential: seqVal > 0,
-      minSequentialRun: seqVal > 0 ? seqVal : 3,
-      ruleScope: els.ruleScopeSelect.value,
+      minSequentialRun: seqVal > 0 ? seqVal : 4,
       forbidDigit4: els.ruleForbid4.checked,
     };
   }
@@ -327,7 +318,6 @@
     els.patPalindrome.checked = p.palindrome;
     els.patSubstring.checked = p.substring;
     els.patSubstringInput.value = p.substringVal;
-    els.ruleSequentialSelect.value = p.seqRule;
 
     runAdvisor();
   }
@@ -520,14 +510,7 @@
     if (res.inputTailCheck && !res.inputTailCheck.passed) {
       el.className = 'inline-alert is-warn';
       const reasons = res.inputTailCheck.violations.map((v) => v.message).join('；');
-      el.textContent = `自选尾号本身触发规则拦截：${reasons}。下表仍列出 Luhn 成立的组合供参考。`;
-      el.hidden = false;
-      return;
-    }
-
-    if (res.filteredOutCount > 0) {
-      el.className = 'inline-alert is-ok';
-      el.textContent = `自选尾号本身合规！但有 ${res.filteredOutCount} 组在拼接第 9–10/11 位或地区位边界后触发了拦截规则，已为您标出。`;
+      el.textContent = `自选尾号本身触发规则拦截：${reasons}。取消勾选「仅显示完全合规的卡号」可查看明细。`;
       el.hidden = false;
       return;
     }
@@ -561,6 +544,7 @@
       els.statFiltered.textContent = '0';
       els.resultsTbody.innerHTML = '';
       els.resultsTableWrap.hidden = true;
+      els.emptyState.querySelector('p').textContent = '暂无符合当前条件的卡号结果。';
       els.emptyState.hidden = false;
       els.resultsSubtitle.textContent = res.error;
       return;
@@ -581,6 +565,10 @@
     els.resultsTbody.innerHTML = '';
     if (visibleRows.length === 0) {
       els.resultsTableWrap.hidden = true;
+      const hiddenByRule = onlyCompliant && res.candidates.length > 0;
+      els.emptyState.querySelector('p').textContent = hiddenByRule
+        ? '当前尾号触发中行规则，所有号码已隐藏。取消勾选「仅显示完全合规的卡号」查看明细。'
+        : '暂无符合当前条件的卡号结果。';
       els.emptyState.hidden = false;
       return;
     }
@@ -814,9 +802,7 @@
     });
 
     [
-      els.ruleIdentical,
       els.ruleSequentialSelect,
-      els.ruleScopeSelect,
       els.ruleForbid4,
       els.showOnlyCompliant,
     ].forEach((control) => {

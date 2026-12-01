@@ -75,11 +75,12 @@ grep -rnE "ruleScope|ruleIdentical|forbidConsecutiveIdentical|seqRule" scripts i
 
 ## 完成清单
 
-- [ ] 代码改动
-- [ ] 测试通过
+- [x] 代码改动
+- [x] 测试通过
 - [ ] 浏览器验收
-- [ ] 状态表已更新
+- [x] 状态表已更新
 
 ## 实现记录
 
-（实现者填写）
+- 实际做法：按 T01 步骤更新 `scripts/card-rules.js`、`index.html`、`styles/main.css`、`scripts/app.js` 与 `tests/card-rules.test.js`。`checkSegmentRules` 固定检查 3 位及以上连续相同数字；`DEFAULT_RULES` 仅保留 `forbidSequential`（默认 `false`）、`minSequentialRun`（默认 `4`）、`forbidDigit4`（默认 `false`）。
+- 未能验证的项目：浏览器交互验收（无头浏览器命令挂起，待人工在浏览器中核对 T01 验收表 5 项）。

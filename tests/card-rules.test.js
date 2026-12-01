@@ -72,39 +72,28 @@ test('default tail-only ruleScope allows triple digits in system-assigned segmen
   assert.equal(tailOnlyRes.passedRules, true);
 });
 
-test('strict tail-and-assigned scope catches 3 consecutive identical digits across boundary', () => {
-  // Tail starts with '5' (520314), so when assigned digits (9-10) = '55', digits 9-11 form '555'.
-  const res = Rules.generateCandidates({
-    mode: 'tail6',
-    region: '01',
-    tail: '520314',
-    rules: {
-      ruleScope: 'tail-and-assigned',
-      forbidConsecutiveIdentical: true,
-      forbidSequential: false,
-    },
+test('DEFAULT_RULES matches SPEC 2.2 defaults without ruleScope or forbidConsecutiveIdentical', () => {
+  assert.deepEqual(Rules.DEFAULT_RULES, {
+    forbidSequential: false,
+    minSequentialRun: 4,
+    forbidDigit4: false,
   });
+  assert.equal('ruleScope' in Rules.DEFAULT_RULES, false);
+  assert.equal('forbidConsecutiveIdentical' in Rules.DEFAULT_RULES, false);
+});
 
-  assert.equal(res.ok, true);
-  const candidateWith55 = res.candidates.find((c) => c.segments.assigned === '55');
-  if (candidateWith55) {
-    assert.equal(candidateWith55.passedRules, false);
-    assert.equal(
-      candidateWith55.violations.some((v) => v.type === 'consecutive_identical' && v.segment === '555'),
-      true
-    );
-  }
+test('checkSegmentRules enforces 3-identical-digit rule unconditionally and allows straights by default', () => {
+  assert.equal(Rules.checkSegmentRules('000123', { forbidConsecutiveIdentical: false }).passed, false);
+  assert.equal(Rules.checkSegmentRules('123456').passed, true);
+  assert.equal(Rules.checkSegmentRules('123456', { forbidSequential: true, minSequentialRun: 4 }).passed, false);
+});
 
-  // Test explicitly via evaluateCard
-  const prefix15 = '223300015552031';
-  const card16 = prefix15 + Rules.computeLuhnCheckDigit(prefix15);
-  const evalRes = Rules.evaluateCard(card16, {
-    customStartIndex: 10,
-    rules: { ruleScope: 'tail-and-assigned', forbidConsecutiveIdentical: true, forbidSequential: false },
-  });
-  assert.equal(evalRes.validLuhn, true);
-  assert.equal(evalRes.passedTailOnlyRules, true);
-  assert.equal(evalRes.passedRules, false);
+test('generateCandidates counts compliant cards using tail-only fixed 3-identical rule', () => {
+  const okRes = Rules.generateCandidates({ mode: 'tail6', region: '01', tail: '123456' });
+  assert.equal(okRes.compliantCount, 10);
+
+  const failRes = Rules.generateCandidates({ mode: 'tail6', region: '01', tail: '000123' });
+  assert.equal(failRes.compliantCount, 0);
 });
 
 test('tail5_last mode enumerates 1000 combinations and produces 100 Luhn-valid cards', () => {
