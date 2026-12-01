@@ -2,9 +2,17 @@
   'use strict';
 
   const Rules = window.BocCardRules;
-  if (!Rules) {
-    throw new Error('BocCardRules module failed to load.');
+  const Preferences = window.BocPreferences;
+  const Scoring = window.BocScoring;
+  const Ranking = window.BocRanking;
+  const Scheduler = window.BocScheduler;
+  if (!Rules || !Preferences || !Scoring || !Ranking || !Scheduler) {
+    throw new Error('A required script failed to load.');
   }
+  const STORAGE_KEY = 'boc2233.state';
+  const LONG_PRESS_MS = 500;
+  const LONG_PRESS_SLOP = 10;
+  const COMMIT_DELAY_MS = 1000;
 
   const els = {
     tabAdvisor: document.getElementById('tabAdvisor'),
@@ -22,19 +30,21 @@
     presetButtons: document.querySelectorAll('.preset-chip'),
     advisorRegionInput: document.getElementById('advisorRegionInput'),
     advisorRegionPreset: document.getElementById('advisorRegionPreset'),
-    digitPicker: document.getElementById('digitPicker'),
     digitButtons: document.querySelectorAll('#digitPicker .digit-btn'),
+    cardHeadBtn: document.getElementById('cardHeadBtn'),
     clearDigitsBtn: document.getElementById('clearDigitsBtn'),
-    patDensity: document.getElementById('patDensity'),
+    patSingleRepeat: document.getElementById('patSingleRepeat'),
     patIdentical: document.getElementById('patIdentical'),
     patIdenticalLen: document.getElementById('patIdenticalLen'),
-    patMotif: document.getElementById('patMotif'),
-    patMotifType: document.getElementById('patMotifType'),
+    patTemplate: document.getElementById('patTemplate'),
+    patTemplateType: document.getElementById('patTemplateType'),
+    patTemplateCustom: document.getElementById('patTemplateCustom'),
+    patTemplateInput: document.getElementById('patTemplateInput'),
+    patTemplateHint: document.getElementById('patTemplateHint'),
     patSequential: document.getElementById('patSequential'),
     patPalindrome: document.getElementById('patPalindrome'),
     patSubstring: document.getElementById('patSubstring'),
     patSubstringInput: document.getElementById('patSubstringInput'),
-    runAdvisorBtn: document.getElementById('runAdvisorBtn'),
 
     // Advisor results
     advisorSubtitle: document.getElementById('advisorSubtitle'),
@@ -42,8 +52,13 @@
     subTabTail5: document.getElementById('subTabTail5'),
     advisorStrategyTip: document.getElementById('advisorStrategyTip'),
     advisorFeedback: document.getElementById('advisorFeedback'),
+    advisorProvisional: document.getElementById('advisorProvisional'),
+    advisorProgressText: document.getElementById('advisorProgressText'),
+    advisorUpdateBtn: document.getElementById('advisorUpdateBtn'),
     advisorList: document.getElementById('advisorList'),
     advisorEmptyState: document.getElementById('advisorEmptyState'),
+    advisorEmptyText: document.querySelector('#advisorEmptyState p'),
+    generatorOnly: document.querySelectorAll('.generator-only'),
 
     // Generator controls & results
     regionInput: document.getElementById('regionInput'),
@@ -77,60 +92,13 @@
 
   let activeTab = 'advisor';
   let activeSubTab = 'tail6';
-  let lastStrategyResult = null;
+  let state = loadState();
+  let advisorView = null;
+  let advisorNotice = null; // why nothing is being computed
+  let runInput = null; // copy of the input behind the current advisor results
+  let renderedList = null; // what the advisor list currently shows
   let lastGenerationResult = null;
   let toastTimer = null;
-
-  const PRESETS = {
-    geek01: {
-      digits: ['0', '1'],
-      density: true,
-      identical: true,
-      identicalLen: '4',
-      motif: true,
-      motifType: 'ABAB',
-      sequential: false,
-      palindrome: false,
-      substring: false,
-      substringVal: '',
-    },
-    lucky67: {
-      digits: ['6', '7'],
-      density: true,
-      identical: true,
-      identicalLen: '4',
-      motif: false,
-      motifType: 'any',
-      sequential: false,
-      palindrome: false,
-      substring: false,
-      substringVal: '',
-    },
-    straight: {
-      digits: [],
-      density: false,
-      identical: false,
-      identicalLen: '4',
-      motif: false,
-      motifType: 'any',
-      sequential: true,
-      palindrome: false,
-      substring: false,
-      substringVal: '',
-    },
-    sub520: {
-      digits: ['7'],
-      density: true,
-      identical: true,
-      identicalLen: '4',
-      motif: false,
-      motifType: 'any',
-      sequential: false,
-      palindrome: false,
-      substring: true,
-      substringVal: '520',
-    },
-  };
 
   function detectTailMode(tailValue) {
     const clean = Rules.sanitizeDigits(tailValue).replace(/\*/g, '?');
@@ -148,6 +116,24 @@
     };
   }
 
+  function loadState() {
+    let text = null;
+    try {
+      text = window.localStorage.getItem(STORAGE_KEY);
+    } catch (_err) {
+      // Storage unavailable: keep state in memory only.
+    }
+    return Preferences.deserialize(text);
+  }
+
+  function saveState() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, Preferences.serialize(state));
+    } catch (_err) {
+      // Storage unavailable: keep state in memory only.
+    }
+  }
+
   function initRegionPresets() {
     [els.advisorRegionPreset, els.regionPreset].forEach((selectEl) => {
       Rules.REGION_PRESETS.forEach((item) => {
@@ -157,17 +143,15 @@
         selectEl.appendChild(opt);
       });
     });
-    els.advisorRegionPreset.value = els.advisorRegionInput.value;
-    els.regionPreset.value = els.regionInput.value;
   }
 
-  function syncRegion(val) {
-    const clean = Rules.sanitizeDigits(val).slice(0, 2);
-    els.advisorRegionInput.value = clean;
-    els.regionInput.value = clean;
-    const matched = Rules.REGION_PRESETS.some((p) => p.code === clean);
-    els.advisorRegionPreset.value = matched ? clean : '';
-    els.regionPreset.value = matched ? clean : '';
+  // The only way state changes.
+  function dispatch(action) {
+    state = Preferences.reduce(state, action);
+    saveState();
+    renderControls();
+    if (activeTab === 'advisor') refreshAdvisor();
+    else renderGeneratorTab();
   }
 
   function showToast(message, target = 'auto') {
@@ -211,17 +195,15 @@
   }
 
   function updateCardPreview() {
-    if (activeTab === 'advisor') {
-      const region = (Rules.sanitizeDigits(els.advisorRegionInput.value) + '__').slice(0, 2);
-      els.previewRegion.textContent = region;
+    const region = (state.region + '__').slice(0, 2);
+    els.previewRegion.textContent = region;
 
-      const list =
-        lastStrategyResult && lastStrategyResult.ok ? lastStrategyResult[activeSubTab] : [];
-      if (list && list.length > 0) {
+    if (activeTab === 'advisor') {
+      const list = advisorItems();
+      if (list.length > 0) {
         const best = list[0].bestCard;
-        els.previewAssigned.textContent = best.assigned;
-        els.previewTail.textContent =
-          activeSubTab === 'tail5' ? best.customTail : best.customTail;
+        els.previewAssigned.textContent = best.slice(8, 16 - list[0].tail.length);
+        els.previewTail.textContent = list[0].tail;
       } else {
         els.previewAssigned.textContent = '??';
         els.previewTail.textContent = activeSubTab === 'tail5' ? '_____' : '______';
@@ -229,10 +211,8 @@
       return;
     }
 
-    const region = (Rules.sanitizeDigits(els.regionInput.value) + '__').slice(0, 2);
     const tailRaw = Rules.sanitizeDigits(els.tailInput.value).replace(/\*/g, '?');
     const mode = detectTailMode(tailRaw);
-    els.previewRegion.textContent = region;
     els.previewAssigned.textContent = '??';
 
     if (mode === 'tail5_last') {
@@ -284,47 +264,374 @@
   }
 
   // ========================
-  // Strategy Advisor Logic
+  // Preference controls
   // ========================
 
-  function getSelectedDigits() {
-    const digits = [];
+  // Commits a text field after a pause or on blur, and only if the user edited it.
+  function delayedCommit(input, commit) {
+    let timer = null;
+    let pending = false;
+    const cancel = () => {
+      if (timer !== null) clearTimeout(timer);
+      timer = null;
+      pending = false;
+    };
+    const flush = () => {
+      if (!pending) return;
+      cancel();
+      commit();
+    };
+    input.addEventListener('blur', flush);
+    return {
+      cancel,
+      isPending: () => pending,
+      schedule() {
+        cancel();
+        pending = true;
+        timer = setTimeout(flush, COMMIT_DELAY_MS);
+      },
+    };
+  }
+
+  let templateTouched = false; // show the length hint only after an invalid commit
+
+  function commitTemplate() {
+    const text = els.patTemplateInput.value;
+    templateTouched = true;
+    dispatch({ type: 'setTemplate', value: text });
+  }
+
+  function commitSubstring() {
+    dispatch({ type: 'setSubstring', value: els.patSubstringInput.value });
+  }
+
+  const templateCommit = delayedCommit(els.patTemplateInput, commitTemplate);
+  const substringCommit = delayedCommit(els.patSubstringInput, commitSubstring);
+
+  // Makes the text fields mirror state after a preset or a clear.
+  function syncTextControls() {
+    templateCommit.cancel();
+    substringCommit.cancel();
+    templateTouched = false;
+    const { template, substring } = state.preferences;
+    els.patSubstringInput.value = substring;
+    els.patTemplateInput.value = '';
+    if (template) els.patTemplateType.value = template;
+    else if (els.patTemplateType.value === 'custom') els.patTemplateType.selectedIndex = 0;
+  }
+
+  function renderControls() {
+    const p = state.preferences;
+
+    [els.advisorRegionInput, els.regionInput].forEach((input) => {
+      if (input.value !== state.region) input.value = state.region;
+    });
+    const known = Rules.REGION_PRESETS.some((item) => item.code === state.region);
+    els.advisorRegionPreset.value = known ? state.region : '';
+    els.regionPreset.value = known ? state.region : '';
+
+    const activeKey = Preferences.activePreset(state);
+    els.presetButtons.forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.preset === activeKey);
+    });
+
     els.digitButtons.forEach((btn) => {
-      if (btn.classList.contains('active')) {
-        digits.push(btn.dataset.digit);
+      const digit = btn.dataset.digit;
+      const preferred = p.digits.includes(digit);
+      const excluded = state.excluded.includes(digit);
+      btn.classList.toggle('active', preferred);
+      btn.classList.toggle('excluded', excluded);
+      const label = preferred ? '偏好' : excluded ? '已排除' : '未选';
+      btn.setAttribute('aria-label', `数字 ${digit}，${label}`);
+    });
+
+    els.cardHeadBtn.classList.toggle('active', state.cardHead);
+    els.cardHeadBtn.setAttribute('aria-pressed', String(state.cardHead));
+
+    els.patSingleRepeat.checked = p.singleRepeat;
+    els.patSequential.checked = p.straight;
+    els.patPalindrome.checked = p.palindrome;
+    els.patIdentical.checked = p.identical !== null;
+    if (p.identical !== null) els.patIdenticalLen.value = String(p.identical);
+
+    els.patTemplate.checked = p.template !== null;
+    if (p.template !== null && els.patTemplateType.value !== 'custom') {
+      if (Preferences.TEMPLATES.includes(p.template)) {
+        els.patTemplateType.value = p.template;
+      } else {
+        els.patTemplateType.value = 'custom';
+      }
+    }
+    const custom = els.patTemplateType.value === 'custom';
+    els.patTemplateCustom.hidden = !custom;
+    // A saved custom template (not one of the common ones) fills the text field.
+    const isCustomTemplate = p.template !== null && !Preferences.TEMPLATES.includes(p.template);
+    if (custom && !templateCommit.isPending() && isCustomTemplate) {
+      els.patTemplateInput.value = p.template;
+    }
+    const invalid =
+      custom &&
+      templateTouched &&
+      !templateCommit.isPending() &&
+      Preferences.normalizeTemplate(els.patTemplateInput.value) === null;
+    els.patTemplateHint.textContent = invalid
+      ? '需 4–8 个字母'
+      : '4–8 个字母，相同字母代表相同数字，不同字母代表不同数字。';
+    els.patTemplateHint.classList.toggle('is-error', invalid);
+
+    els.patSubstring.checked = p.substring !== '';
+    if (p.substring !== '' && !substringCommit.isPending()) {
+      els.patSubstringInput.value = p.substring;
+    }
+  }
+
+  // Left click toggles "preferred"; right click or a 500 ms touch press toggles "excluded".
+  function bindDigitButton(btn) {
+    const digit = btn.dataset.digit;
+    let pointerType = null;
+    let timer = null;
+    let origin = null;
+    let swallowClick = false;
+    const isTouch = () => pointerType === 'touch' || pointerType === 'pen';
+    const stopTimer = () => {
+      if (timer !== null) clearTimeout(timer);
+      timer = null;
+    };
+
+    btn.addEventListener('pointerdown', (event) => {
+      pointerType = event.pointerType;
+      swallowClick = false;
+      stopTimer();
+      if (!isTouch()) return;
+      origin = { x: event.clientX, y: event.clientY };
+      timer = setTimeout(() => {
+        timer = null;
+        swallowClick = true;
+        dispatch({ type: 'toggleExcluded', digit });
+      }, LONG_PRESS_MS);
+    });
+    btn.addEventListener('pointermove', (event) => {
+      if (timer === null) return;
+      if (Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > LONG_PRESS_SLOP) {
+        stopTimer();
       }
     });
-    return digits;
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((type) => {
+      btn.addEventListener(type, stopTimer);
+    });
+    btn.addEventListener('keydown', () => {
+      pointerType = null;
+      swallowClick = false;
+    });
+    btn.addEventListener('contextmenu', (event) => {
+      event.preventDefault();
+      if (!isTouch()) dispatch({ type: 'toggleExcluded', digit });
+    });
+    btn.addEventListener('click', () => {
+      if (swallowClick) {
+        swallowClick = false;
+        return;
+      }
+      dispatch({ type: 'toggleDigit', digit });
+    });
   }
 
-  function clearPresetHighlight() {
-    els.presetButtons.forEach((btn) => btn.classList.remove('active'));
+  // Filters a text field while typing, leaving input method composition alone.
+  function bindFilteredInput(input, filter, onEdit) {
+    const apply = () => {
+      const next = filter(input.value);
+      if (next !== input.value) input.value = next;
+      onEdit();
+    };
+    input.addEventListener('input', (event) => {
+      if (!event.isComposing) apply();
+    });
+    input.addEventListener('compositionend', apply);
   }
 
-  function applyPreset(presetKey) {
-    const p = PRESETS[presetKey];
-    if (!p) return;
-
+  function bindPreferenceControls() {
     els.presetButtons.forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.preset === presetKey);
+      btn.addEventListener('click', () => {
+        templateCommit.cancel();
+        substringCommit.cancel();
+        dispatch({ type: 'applyPreset', preset: btn.dataset.preset });
+        syncTextControls();
+        renderControls();
+      });
+    });
+    els.digitButtons.forEach(bindDigitButton);
+    els.cardHeadBtn.addEventListener('click', () => dispatch({ type: 'toggleCardHead' }));
+    els.clearDigitsBtn.addEventListener('click', () => dispatch({ type: 'clearDigits' }));
+
+    [
+      [els.patSingleRepeat, 'singleRepeat'],
+      [els.patSequential, 'straight'],
+      [els.patPalindrome, 'palindrome'],
+    ].forEach(([box, key]) => {
+      box.addEventListener('change', () => dispatch({ type: 'setFlag', key, value: box.checked }));
     });
 
-    const digitSet = new Set(p.digits);
-    els.digitButtons.forEach((btn) => {
-      btn.classList.toggle('active', digitSet.has(btn.dataset.digit));
+    const identicalValue = () => Number(els.patIdenticalLen.value);
+    els.patIdentical.addEventListener('change', () => {
+      dispatch({ type: 'setIdentical', value: els.patIdentical.checked ? identicalValue() : null });
+    });
+    els.patIdenticalLen.addEventListener('change', () => {
+      dispatch({ type: 'setIdentical', value: identicalValue() });
     });
 
-    els.patDensity.checked = p.density;
-    els.patIdentical.checked = p.identical;
-    els.patIdenticalLen.value = p.identicalLen;
-    els.patMotif.checked = p.motif;
-    els.patMotifType.value = p.motifType;
-    els.patSequential.checked = p.sequential;
-    els.patPalindrome.checked = p.palindrome;
-    els.patSubstring.checked = p.substring;
-    els.patSubstringInput.value = p.substringVal;
+    // Keep the text field focused while its checkbox is clicked, so blur does not
+    // commit just before the checkbox toggles the same value back.
+    [els.patTemplate, els.patSubstring].forEach((box) => {
+      box.parentElement.addEventListener('mousedown', (event) => event.preventDefault());
+    });
 
-    runAdvisor();
+    els.patTemplate.addEventListener('change', () => {
+      const wanted = els.patTemplate.checked;
+      templateCommit.cancel();
+      if (!wanted) {
+        dispatch({ type: 'setTemplate', value: null });
+      } else if (els.patTemplateType.value === 'custom') {
+        commitTemplate();
+        if (state.preferences.template === null) els.patTemplateInput.focus();
+      } else {
+        dispatch({ type: 'setTemplate', value: els.patTemplateType.value });
+      }
+    });
+    els.patTemplateType.addEventListener('change', () => {
+      templateCommit.cancel();
+      templateTouched = false;
+      const value = els.patTemplateType.value;
+      if (value !== 'custom') {
+        dispatch({ type: 'setTemplate', value });
+      } else if (Preferences.normalizeTemplate(els.patTemplateInput.value) !== null) {
+        commitTemplate();
+      } else {
+        renderControls();
+        els.patTemplateInput.focus();
+      }
+    });
+    bindFilteredInput(
+      els.patTemplateInput,
+      (value) => value.replace(/[^A-Za-z]/g, '').toUpperCase(),
+      () => {
+        templateTouched = false;
+        templateCommit.schedule();
+        renderControls();
+      }
+    );
+
+    els.patSubstring.addEventListener('change', () => {
+      substringCommit.cancel();
+      if (els.patSubstring.checked) {
+        commitSubstring();
+        if (state.preferences.substring === '') els.patSubstringInput.focus();
+      } else {
+        dispatch({ type: 'setSubstring', value: '' });
+      }
+    });
+    bindFilteredInput(
+      els.patSubstringInput,
+      (value) => value.replace(/\D/g, '').slice(0, 8),
+      () => substringCommit.schedule()
+    );
+
+    [
+      [els.advisorRegionInput, 'input'],
+      [els.regionInput, 'input'],
+      [els.advisorRegionPreset, 'change'],
+      [els.regionPreset, 'change'],
+    ].forEach(([control, type]) => {
+      control.addEventListener(type, () => {
+        if (type === 'change' && !control.value) return;
+        dispatch({ type: 'setRegion', region: control.value });
+      });
+    });
+  }
+
+  // ========================
+  // Strategy Advisor
+  // ========================
+
+  function createScheduler() {
+    const timers = {
+      setTimeout: (fn, ms) => window.setTimeout(fn, ms),
+      clearTimeout: (id) => window.clearTimeout(id),
+    };
+    const createLocalRunner = () =>
+      Scheduler.createLocalRunner(Object.assign({ Ranking, now: () => Date.now() }, timers));
+    let source = null;
+    const createWorkerRunner = () => {
+      source = source || Scheduler.buildWorkerSource(Scoring.factory, Ranking.factory);
+      return Scheduler.createWorkerRunner({
+        source,
+        WorkerCtor: window.Worker,
+        BlobCtor: window.Blob,
+        URLApi: window.URL,
+      });
+    };
+    return Scheduler.createScheduler(
+      Object.assign(
+        {
+          createRunner: typeof window.Worker === 'function' ? createWorkerRunner : createLocalRunner,
+          createFallbackRunner: createLocalRunner,
+          onChange(view) {
+            advisorView = view;
+            renderAdvisor();
+          },
+        },
+        timers
+      )
+    );
+  }
+
+  const scheduler = createScheduler();
+
+  function refreshAdvisor() {
+    if (activeTab !== 'advisor') return;
+    const { region, preferences, excluded } = state;
+    const { forbidSequential, minSequentialRun } = getRuleOptions();
+
+    if (region.length < 2) {
+      advisorNotice = '请输入 2 位地区位';
+    } else if (!Preferences.hasPreferences(preferences)) {
+      advisorNotice = '请先选择偏好（偏好数字、排列模式或必含子串）';
+    } else if (Preferences.findConflicts(preferences, excluded).length > 0) {
+      advisorNotice = '无可用组合，请更改偏好';
+    } else {
+      advisorNotice = null;
+    }
+
+    if (advisorNotice) {
+      runInput = null;
+      scheduler.request(null);
+    } else {
+      // Set before requesting: the scheduler renders synchronously.
+      runInput = JSON.parse(
+        JSON.stringify({
+          region,
+          preferences,
+          excluded,
+          rules: { forbidSequential, minSequentialRun },
+        })
+      );
+      scheduler.request(runInput);
+    }
+    renderAdvisor();
+  }
+
+  function currentListKey() {
+    if (activeSubTab === 'tail6') return 'tail6';
+    return state.sort5 === 'group' ? 'tail5group' : 'tail5best';
+  }
+
+  function advisorItems() {
+    if (advisorNotice || !advisorView || !advisorView.results) return [];
+    return advisorView.results[currentListKey()].items;
+  }
+
+  function percentDone() {
+    const progress = advisorView && advisorView.progress;
+    return progress ? Math.floor((progress.done * 100) / progress.total) : 0;
   }
 
   function buildStrategyTip() {
@@ -339,157 +646,60 @@
     }
   }
 
-  function formatPoolSummary(item) {
-    const s = item.stats;
-    const parts = [];
-    const pentaCount = s.pentaCount || 0;
-    const quadOnlyCount = Math.max(0, (s.quadCount || 0) - pentaCount);
-    if (pentaCount > 0) parts.push(`${pentaCount} 个五连`);
-    if (quadOnlyCount > 0) parts.push(`${quadOnlyCount} 个四连`);
-    if (s.tripleCount > 0) parts.push(`${s.tripleCount} 个三连`);
-    if (s.motifHitCount > 0) parts.push(`${s.motifHitCount}/${item.totalPool} 含重复模式`);
-    if (s.seqHitCount > 0) parts.push(`${s.seqHitCount}/${item.totalPool} 含顺子`);
-    if (s.substrHitCount > 0) parts.push(`${s.substrHitCount}/${item.totalPool} 含指定子串`);
-    if (s.maxDensity8 > 0) parts.push(`最高偏好密度 ${s.maxDensity8}/8`);
-    return parts.join(' · ') || `${item.compliantCount}/${item.totalPool} 合规可用`;
+  function buildResultRow(item, index) {
+    const card = document.createElement('article');
+    card.className = 'strategy-card' + (index === 0 ? ' is-top' : '');
+
+    const head = document.createElement('div');
+    head.className = 'strategy-rank-tail';
+    head.append(
+      createSegmentNode(`#${item.rank}`, 'rank-badge'),
+      createSegmentNode(item.tail, 'strategy-tail-code')
+    );
+
+    const showcase = document.createElement('div');
+    showcase.className = 'strategy-showcase';
+    showcase.appendChild(buildSegmentedCardCell(item.bestCard, 8 - item.tail.length));
+
+    card.append(head, showcase);
+    return card;
   }
 
-  function renderAdvisorResults() {
+  function renderAdvisor() {
     buildStrategyTip();
-    const res = lastStrategyResult;
-    els.advisorList.innerHTML = '';
+    const view = advisorView;
+    const provisional = !advisorNotice && view && view.phase === 'provisional';
 
-    if (!res || !res.ok) {
-      els.advisorSubtitle.textContent = res ? res.error : '请输入有效的 2 位地区号';
-      els.advisorEmptyState.hidden = false;
-      updateCardPreview();
-      return;
+    let message = advisorNotice;
+    if (!message && view) {
+      if (view.error) message = `计算失败：${view.error}`;
+      else if (view.phase === 'waiting' || view.phase === 'computing') {
+        message = `计算中…（${percentDone()}%）`;
+      }
     }
 
-    const list = res[activeSubTab] || [];
-    const poolLabel = activeSubTab === 'tail6' ? '6位精准（10个/组）' : '5位广域（100个/组）';
-    els.advisorSubtitle.textContent = `地区位 ${res.region} · ${poolLabel} · 已按多维命中率排序，为您精选 Top ${list.length}`;
-
-    if (list.length === 0) {
-      els.advisorEmptyState.hidden = false;
-      updateCardPreview();
-      return;
+    els.advisorProvisional.hidden = !provisional;
+    if (provisional) {
+      els.advisorProgressText.textContent = `临时排名 · 已完成 ${percentDone()}%`;
+      const updated = view.updateAvailable[currentListKey()];
+      els.advisorUpdateBtn.hidden = !(view.finalReady || updated);
+      els.advisorUpdateBtn.textContent = view.finalReady
+        ? '最终排名已就绪，点击更新'
+        : '有更高排名结果，点击更新';
     }
 
-    els.advisorEmptyState.hidden = true;
-    const frag = document.createDocumentFragment();
+    els.advisorEmptyState.hidden = !message;
+    els.advisorEmptyText.textContent = message || '';
 
-    list.forEach((item, index) => {
-      const card = document.createElement('article');
-      card.className = 'strategy-card' + (index === 0 ? ' is-top' : '');
-
-      const head = document.createElement('div');
-      head.className = 'strategy-card-head';
-
-      const leftHead = document.createElement('div');
-      leftHead.className = 'strategy-rank-tail';
-      const rankBadge = document.createElement('span');
-      rankBadge.className = 'rank-badge';
-      rankBadge.textContent = `#${index + 1}`;
-
-      const tailCode = document.createElement('span');
-      tailCode.className = 'strategy-tail-code';
-      tailCode.textContent = item.tail;
-
-      leftHead.append(rankBadge, tailCode);
-
-      const scoreBadge = document.createElement('span');
-      scoreBadge.className = 'score-badge';
-      scoreBadge.textContent = `综合分 ${item.score}`;
-
-      head.append(leftHead, scoreBadge);
-
-      // Best card showcase
-      const showcase = document.createElement('div');
-      showcase.className = 'strategy-showcase';
-
-      const showcaseLabel = document.createElement('span');
-      showcaseLabel.className = 'showcase-label';
-      showcaseLabel.textContent = `★ 派发 ${item.bestCard.assigned} →`;
-
-      const cardSeg = buildSegmentedCardCell(
-        item.bestCard.cardNumber,
-        item.bestCard.assigned.length
-      );
-
-      showcase.append(showcaseLabel, cardSeg);
-
-      // Highlight tags
-      const tagsRow = document.createElement('div');
-      tagsRow.className = 'highlight-tags';
-      item.highlights.forEach((tagText) => {
-        const tag = document.createElement('span');
-        tag.className = 'highlight-tag';
-        tag.textContent = tagText;
-        tagsRow.appendChild(tag);
-      });
-
-      // Pool summary
-      const summary = document.createElement('div');
-      summary.className = 'strategy-summary';
-      summary.textContent = `号池表现：${formatPoolSummary(item)}`;
-
-      // Actions
-      const actions = document.createElement('div');
-      actions.className = 'strategy-actions';
-
-      const copyBtn = document.createElement('button');
-      copyBtn.type = 'button';
-      copyBtn.className = 'btn-secondary';
-      copyBtn.textContent = '复制尾号';
-      copyBtn.addEventListener('click', () => copyText(item.tail, `尾号 ${item.tail}`));
-
-      const inspectBtn = document.createElement('button');
-      inspectBtn.type = 'button';
-      inspectBtn.className = 'btn-primary-soft';
-      inspectBtn.textContent = `在尾号推算中查看全部 ${item.totalPool} 个 →`;
-      inspectBtn.addEventListener('click', () => {
-        els.tailInput.value = item.tail;
-        syncRegion(res.region);
-        switchTab('generator');
-      });
-
-      actions.append(copyBtn, inspectBtn);
-
-      card.append(head, showcase, tagsRow, summary, actions);
-      frag.appendChild(card);
-    });
-
-    els.advisorList.appendChild(frag);
-    updateCardPreview();
-  }
-
-  function runAdvisor() {
-    const region = els.advisorRegionInput.value;
-    const preferredDigits = getSelectedDigits();
-    const requiredSubstring = Rules.sanitizeDigits(els.patSubstringInput.value);
-    const rules = getRuleOptions();
-
-    lastStrategyResult = Rules.recommendStrategies({
-      region,
-      preferredDigits,
-      excludedDigits: rules.forbidDigit4 ? ['4'] : [],
-      requiredSubstring,
-      patterns: {
-        density: els.patDensity.checked,
-        identical: els.patIdentical.checked,
-        identicalLen: Number(els.patIdenticalLen.value),
-        motif: els.patMotif.checked,
-        motifType: els.patMotifType.value,
-        sequential: els.patSequential.checked,
-        palindrome: els.patPalindrome.checked,
-        substring: els.patSubstring.checked && requiredSubstring.length > 0,
-      },
-      rules,
-      limit: 12,
-    });
-
-    renderAdvisorResults();
+    const results = message ? null : view && view.results;
+    const key = currentListKey();
+    // Redraw only when the shown data changes, never for progress updates.
+    if (!renderedList || renderedList.results !== results || renderedList.key !== key) {
+      renderedList = { results, key };
+      els.advisorList.textContent = '';
+      els.advisorList.append(...(results ? results[key].items.map(buildResultRow) : []));
+    }
+    if (activeTab === 'advisor') updateCardPreview();
   }
 
   // ========================
@@ -526,7 +736,7 @@
   }
 
   function renderGeneratorResults() {
-    const region = els.regionInput.value;
+    const region = state.region;
     const tail = els.tailInput.value;
     const cleanTail = Rules.sanitizeDigits(tail).replace(/\*/g, '?');
     const mode = detectTailMode(cleanTail);
@@ -692,7 +902,12 @@
     els.advisorResultsView.hidden = !isAdvisor;
     els.generatorResultsView.hidden = isAdvisor;
 
-    updateAll();
+    els.generatorOnly.forEach((el) => {
+      el.hidden = isAdvisor;
+    });
+
+    if (isAdvisor) refreshAdvisor();
+    else renderGeneratorTab();
   }
 
   function switchSubTab(subTab) {
@@ -702,16 +917,18 @@
     els.subTabTail5.classList.toggle('active', !isTail6);
     els.subTabTail6.setAttribute('aria-selected', String(isTail6));
     els.subTabTail5.setAttribute('aria-selected', String(!isTail6));
-    renderAdvisorResults();
+    renderAdvisor();
   }
 
+  function renderGeneratorTab() {
+    updateCardPreview();
+    renderGeneratorResults();
+  }
+
+  // Tail input or rule controls changed.
   function updateAll() {
-    if (activeTab === 'advisor') {
-      runAdvisor();
-    } else {
-      updateCardPreview();
-      renderGeneratorResults();
-    }
+    if (activeTab === 'advisor') refreshAdvisor();
+    else renderGeneratorTab();
   }
 
   function bindEvents() {
@@ -720,74 +937,8 @@
     els.subTabTail6.addEventListener('click', () => switchSubTab('tail6'));
     els.subTabTail5.addEventListener('click', () => switchSubTab('tail5'));
 
-    els.presetButtons.forEach((btn) => {
-      btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
-    });
-
-    els.digitButtons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        clearPresetHighlight();
-        btn.classList.toggle('active');
-        runAdvisor();
-      });
-    });
-
-    els.clearDigitsBtn.addEventListener('click', () => {
-      clearPresetHighlight();
-      els.digitButtons.forEach((btn) => btn.classList.remove('active'));
-      runAdvisor();
-    });
-
-    [
-      els.patDensity,
-      els.patIdentical,
-      els.patIdenticalLen,
-      els.patMotif,
-      els.patMotifType,
-      els.patSequential,
-      els.patPalindrome,
-      els.patSubstring,
-    ].forEach((el) => {
-      el.addEventListener('change', () => {
-        clearPresetHighlight();
-        runAdvisor();
-      });
-    });
-
-    els.patSubstringInput.addEventListener('input', () => {
-      clearPresetHighlight();
-      els.patSubstringInput.value = Rules.sanitizeDigits(els.patSubstringInput.value).slice(0, 6);
-      if (els.patSubstringInput.value.length > 0) {
-        els.patSubstring.checked = true;
-      }
-      runAdvisor();
-    });
-
-    els.runAdvisorBtn.addEventListener('click', runAdvisor);
-
-    els.advisorRegionInput.addEventListener('input', () => {
-      syncRegion(els.advisorRegionInput.value);
-      updateAll();
-    });
-
-    els.advisorRegionPreset.addEventListener('change', () => {
-      if (els.advisorRegionPreset.value) {
-        syncRegion(els.advisorRegionPreset.value);
-        updateAll();
-      }
-    });
-
-    els.regionInput.addEventListener('input', () => {
-      syncRegion(els.regionInput.value);
-      updateAll();
-    });
-
-    els.regionPreset.addEventListener('change', () => {
-      if (els.regionPreset.value) {
-        syncRegion(els.regionPreset.value);
-        updateAll();
-      }
-    });
+    bindPreferenceControls();
+    els.advisorUpdateBtn.addEventListener('click', () => scheduler.applyLatest());
 
     els.exampleButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -834,5 +985,8 @@
 
   initRegionPresets();
   bindEvents();
+  saveState();
+  syncTextControls();
+  renderControls();
   switchTab('advisor');
 })();
